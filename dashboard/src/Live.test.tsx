@@ -127,6 +127,8 @@ it("keeps polling a claim that is awaiting sign-off", async () => {
   expect(screen.queryByText("Refused")).toBeNull();
   await settle(2000);
   expect(screen.getByText("Refused")).toBeDefined();
+  expect(screen.getByText("Tried to pay the claim")).toBeDefined();
+  expect(screen.queryByText("Paid the claim")).toBeNull();
 });
 
 it("lists steps with the time, what the agent did and the details", async () => {

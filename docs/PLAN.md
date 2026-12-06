@@ -113,10 +113,10 @@ Adds what the team needs to see while the agent works, and the sign-off action.
 
 ## Phase 6: End to end and handover
 
-- [ ] Playwright tests, with the backend running on a temporary database and a stub agent run through the API, cover: the queue lists claims; a claim's steps and decision appear; an over-limit claim shows awaiting sign-off, the payment is blocked, and signing off completes it with the handler and time shown; a failed run shows its failure on the claim; the instructions page is read only
-- [ ] The existing health e2e test is kept or replaced by the queue test, and still passes
-- [ ] `docs/STATUS.md` describes what is built, how to run the backend, dashboard and agent (`npm run dev`, `uv run -m agent`, `uv run -m agent CLM-1001`) and the tests
-- [ ] `README` stays short, no emojis
+- [x] Playwright tests, with the backend running on a temporary database and a stub agent run through the API, cover: the queue lists claims; a claim's steps and decision appear; an over-limit claim shows awaiting sign-off, the payment is blocked, and signing off completes it with the handler and time shown; a failed run shows its failure on the claim; the instructions page is read only
+- [x] The existing health e2e test is kept or replaced by the queue test, and still passes
+- [x] `docs/STATUS.md` describes what is built, how to run the backend, dashboard and agent (`npm run dev`, `uv run -m agent`, `uv run -m agent CLM-1001`) and the tests
+- [x] `README` stays short, no emojis
 - [ ] `npm run check` passes in full: ruff, pyright, pytest at 80%, ESLint, Prettier, tsc, vitest at 80% and Playwright
 - [ ] Every phase is committed with the pre-commit hook passing, with no `--no-verify`
 
