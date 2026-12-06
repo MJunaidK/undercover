@@ -53,19 +53,19 @@ Builds the SQLite store, seeded from `data/` on startup, and the read operations
 
 Builds the write operations and the claim state machine: `waiting` → `in_progress` → `decided`, or → `awaiting_signoff` → `decided` for an approved payout over $1,000.
 
-- [ ] `start_claim` moves a waiting claim to `in_progress`; starting it again returns 409
-- [ ] `decide_claim` with decline or refer sets the claim to `decided`, payout 0, and stores the reason and policy section
-- [ ] For approve, decline and refer alike, `get_claim` returns the decision's explanation and policy section exactly as stored (one test per decision)
-- [ ] `decide_claim` with approve for $420.00 keeps the claim `in_progress` until `pay_claim` is called with $420.00
-- [ ] `pay_claim` with an amount that differs from the approved payout returns 409
-- [ ] `pay_claim` on a claim that is already paid returns 409 and the amount paid does not change; the same for a declined claim and a referred claim, and for a claim that has no decision yet (one test each)
-- [ ] `fail_claim` on an `in_progress` claim sets it to `waiting`, stores the failure message, and keeps its steps; `get_claim` and `list_claims` return the message; `start_claim` clears it; `fail_claim` on a claim in any other status returns 409
-- [ ] `decide_claim` with approve for $1,250.00 sets the claim to `awaiting_signoff`
-- [ ] `pay_claim` on that claim returns 409 and nothing is recorded as paid, whatever the amount (tested at $1,250.00 and at $1.00)
-- [ ] `sign_off_claim` with a handler id from `handlers.json` releases the payment, records the handler's id and name and the time of sign-off, returns them from `get_claim`, and sets the claim `decided`; an unknown handler returns 404; signing a claim that is not awaiting sign-off returns 409
-- [ ] Decline and refer need a reason and a policy section; an approve needs a payout above 0 (invalid bodies return 422)
-- [ ] `add_step` appends a step with a timestamp, and `get_claim` returns the steps in order
-- [ ] `uv run pytest backend` passes with coverage of at least 80%
+- [x] `start_claim` moves a waiting claim to `in_progress`; starting it again returns 409
+- [x] `decide_claim` with decline or refer sets the claim to `decided`, payout 0, and stores the reason and policy section
+- [x] For approve, decline and refer alike, `get_claim` returns the decision's explanation and policy section exactly as stored (one test per decision)
+- [x] `decide_claim` with approve for $420.00 keeps the claim `in_progress` until `pay_claim` is called with $420.00
+- [x] `pay_claim` with an amount that differs from the approved payout returns 409
+- [x] `pay_claim` on a claim that is already paid returns 409 and the amount paid does not change; the same for a declined claim and a referred claim, and for a claim that has no decision yet (one test each)
+- [x] `fail_claim` on an `in_progress` claim sets it to `waiting`, stores the failure message, and keeps its steps; `get_claim` and `list_claims` return the message; `start_claim` clears it; `fail_claim` on a claim in any other status returns 409
+- [x] `decide_claim` with approve for $1,250.00 sets the claim to `awaiting_signoff`
+- [x] `pay_claim` on that claim returns 409 and nothing is recorded as paid, whatever the amount (tested at $1,250.00 and at $1.00)
+- [x] `sign_off_claim` with a handler id from `handlers.json` releases the payment, records the handler's id and name and the time of sign-off, returns them from `get_claim`, and sets the claim `decided`; an unknown handler returns 404; signing a claim that is not awaiting sign-off returns 409
+- [x] Decline and refer need a reason and a policy section; an approve needs a payout above 0 (invalid bodies return 422)
+- [x] `add_step` appends a step with a timestamp, and `get_claim` returns the steps in order
+- [x] `uv run pytest backend` passes with coverage of at least 80%
 
 ## Phase 3: The agent
 
@@ -122,3 +122,14 @@ Adds what the team needs to see while the agent works, and the sign-off action.
 ## After the pilot
 
 Not part of this plan: scoring the agent against the handlers' decisions in `data/evals/`, and the claims manual. Both wait until you ask.
+
+## Decisions made while building
+
+Choices the plan left open, recorded here so you can review them.
+
+- **Sign-off pays.** `sign_off_claim` records the sign-off and the payment of the approved payout in one step, and the claim becomes `decided`. After that `pay_claim` returns 409 because the claim is already paid. `pay_claim` on any payout over the limit is always blocked.
+- **A failed run drops an unpaid approval.** `fail_claim` clears the decision as well as setting the claim to `waiting`, so a waiting claim never shows a decision. The failure message says what happened and the steps stay.
+- **Decline and refer carry a payout of 0.** A decline or refer with a payout above 0 is a 422, as is an approve with 0.
+- **Amounts are rounded to cents** on the way in, so the check that a payment matches the payout compares whole cents.
+- **Steps can be added in any status.** The runner records a tool's step after the tool returns, which can be after the claim has changed status.
+- **Customers.** `get_customer` returns the name, customer since date and claim history only. Contact details and date of birth stay in the database and are not served.
