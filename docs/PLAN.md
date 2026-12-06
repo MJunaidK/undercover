@@ -71,20 +71,21 @@ Builds the write operations and the claim state machine: `waiting` → `in_progr
 
 Builds the UnderCover Agent in `agent/`. The instructions are written into `backend/instructions.md`: how to decide from the wording, how to calculate the payout (section 10 of the wording), what makes a refer, and to explain the decision in two or three sentences with the relevant section. The agent has exactly six tools, all calling the backend: get claim, get policy, get customer, get policy wording, decide and pay. It never gets `sign_off_claim`, `start_claim`, `add_step` or `fail_claim`; the runner alone starts the claim, records steps and records failures, and only a handler signs off. The runner records each tool call and result as a step.
 
-- [ ] `uv run pytest agent` passes; tests use a stub model and never call a real one
-- [ ] With a stub model that approves $420.00, the run starts the claim, records steps, decides, pays and leaves the claim `decided` in a test backend
-- [ ] With a stub model that approves $1,250.00 and then tries to pay, the pay call fails with 409, the claim ends `awaiting_signoff` and the agent run finishes without raising
-- [ ] A step limit is set on every run. With a stub model that never stops calling tools, the run ends at the limit, and the claim is `waiting` with a failure message that names the limit and the steps kept (tested)
-- [ ] With a stub model that raises an error, the claim leaves `in_progress`, shows the error as its failure, and the CLI carries on to the next claim and prints the failure (tested)
-- [ ] With a stub model that ends without recording a decision, the claim is returned to `waiting` with a failure message (tested)
-- [ ] With a stub model that approves $420.00 and ends without paying, the claim is returned to `waiting` with a failure message saying the approved payment was not made (tested)
-- [ ] With a stub model that approves $1,250.00 and ends without trying to pay, the claim is `awaiting_signoff` and not a failure (tested)
-- [ ] A test checks the agent's tool list is exactly the six names for get claim, policy, customer and wording, decide and pay, and that none of `sign_off_claim`, `start_claim`, `add_step` or `fail_claim` is among them
-- [ ] The agent loads its instructions from `GET /api/instructions`; no file under `agent/` contains the instructions text or reads `data/`
-- [ ] `uv run -m agent CLM-1001` works one claim, and `uv run -m agent` works every waiting claim in claim id order, skipping claims that are not waiting (both tested with the stub; both documented in `docs/STATUS.md`)
-- [ ] The thread id for each run is unique, and the CLI prints a one-line result per claim
+- [x] `uv run pytest agent` passes; tests use a stub model and never call a real one
+- [x] With a stub model that approves $420.00, the run starts the claim, records steps, decides, pays and leaves the claim `decided` in a test backend
+- [x] With a stub model that approves $1,250.00 and then tries to pay, the pay call fails with 409, the claim ends `awaiting_signoff` and the agent run finishes without raising
+- [x] A step limit is set on every run. With a stub model that never stops calling tools, the run ends at the limit, and the claim is `waiting` with a failure message that names the limit and the steps kept (tested)
+- [x] With a stub model that raises an error, the claim leaves `in_progress`, shows the error as its failure, and the CLI carries on to the next claim and prints the failure (tested)
+- [x] With a stub model that ends without recording a decision, the claim is returned to `waiting` with a failure message (tested)
+- [x] With a stub model that approves $420.00 and ends without paying, the claim is returned to `waiting` with a failure message saying the approved payment was not made (tested)
+- [x] With a stub model that approves $1,250.00 and ends without trying to pay, the claim is `awaiting_signoff` and not a failure (tested)
+- [x] A test checks the agent's tool list is exactly the six names for get claim, policy, customer and wording, decide and pay, and that none of `sign_off_claim`, `start_claim`, `add_step` or `fail_claim` is among them
+- [x] The agent loads its instructions from `GET /api/instructions`; no file under `agent/` contains the instructions text or reads `data/`
+- [x] `uv run -m agent CLM-1001` works one claim, and `uv run -m agent` works every waiting claim in claim id order, skipping claims that are not waiting (both tested with the stub; both documented in `docs/STATUS.md`)
+- [x] The thread id for each run is unique, and the CLI prints a one-line result per claim
 - [ ] A real run on `CLM-1001` with `MODEL_NAME=openrouter/free` or the default model ends with a decision, reason and policy section stored on the claim (checked by hand, once; needs `OPENROUTER_API_KEY`)
-- [ ] `uv run pytest` passes with coverage of at least 80%
+  - Not done yet: OpenRouter rejects the key in `.env` (`401 User not found`; the value is about 11 characters, so it looks like a placeholder). The run did show a model failure recorded on the claim, which went back to `waiting`. Put a valid `OPENROUTER_API_KEY` in `.env`, then run `uv run -m agent CLM-1001` with the backend up.
+- [x] `uv run pytest` passes with coverage of at least 80%
 
 ## Phase 4: Dashboard queue and claim detail
 
