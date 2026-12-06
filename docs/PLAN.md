@@ -91,14 +91,14 @@ Builds the UnderCover Agent in `agent/`. The instructions are written into `back
 
 Builds the dashboard in React and TypeScript with strict types and a typed API client. The layout follows `docs/BRAND.md`: Instrument Sans, JetBrains Mono for ids and amounts, Sea Green, Marigold and Coral for the states, light and dark through `prefers-color-scheme`, rounded panels with no outline and no one-sided borders. Money is shown as $1,250.00.
 
-- [ ] `npm run check:ts` passes with 80% coverage, with vitest tests that stub `fetch`
-- [ ] The queue page lists all 25 claims with id, customer, claim type, amount claimed and a status chip; a count per status is shown above the list
-- [ ] A claim with a failure shows it in the queue and on its page, in the alert color, with the message
-- [ ] The queue filters by status
-- [ ] Selecting a claim opens its page with the story, items, documents, policy summary, customer history and, once decided, the decision, payout, reason and policy section
-- [ ] Browser check with Playwright MCP: the queue loads at http://localhost:5173, a claim opens, and the page shows no console errors
-- [ ] Browser check in light and dark mode: text is readable and the colors match the brand
-- [ ] No `any` in the TypeScript and no brand rules broken (checked by reading the styles)
+- [x] `npm run check:ts` passes with 80% coverage, with vitest tests that stub `fetch`
+- [x] The queue page lists all 25 claims with id, customer, claim type, amount claimed and a status chip; a count per status is shown above the list
+- [x] A claim with a failure shows it in the queue and on its page, in the alert color, with the message
+- [x] The queue filters by status
+- [x] Selecting a claim opens its page with the story, items, documents, policy summary, customer history and, once decided, the decision, payout, reason and policy section
+- [x] Browser check with Playwright MCP: the queue loads at http://localhost:5173, a claim opens, and the page shows no console errors
+- [x] Browser check in light and dark mode: text is readable and the colors match the brand
+- [x] No `any` in the TypeScript and no brand rules broken (checked by reading the styles)
 
 ## Phase 5: Live steps, instructions and sign-off
 
@@ -134,3 +134,5 @@ Choices the plan left open, recorded here so you can review them.
 - **Amounts are rounded to cents** on the way in, so the check that a payment matches the payout compares whole cents.
 - **Steps can be added in any status.** The runner records a tool's step after the tool returns, which can be after the claim has changed status.
 - **Customers.** `get_customer` returns the name, customer since date and claim history only. Contact details and date of birth stay in the database and are not served.
+- **Browser checks.** The Playwright MCP server was not connected in this session, so I ran the browser checks with Playwright itself: a script drove Chromium against the running app in light and dark mode, counted rows and tiles, followed links, collected console and page errors, and saved screenshots that I read. The same tool runs the end-to-end tests in Phase 6.
+- **Dashboard.** The route is the URL hash (`#/`, `#/claims/CLM-1001`, `#/instructions`), with no router library. Each status has one color: waiting Cerulean, in progress Coral, awaiting sign-off Marigold, decided Sea Green. A failed run uses Raspberry. The status counts above the queue are also the filter buttons. The queue refreshes every two seconds, and a claim page refreshes every two seconds until it is decided, plus once more after that to catch the agent's last step.

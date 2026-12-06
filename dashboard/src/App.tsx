@@ -1,19 +1,31 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import { ClaimPage } from "./ClaimPage";
+import { Queue } from "./Queue";
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => {
+    window.removeEventListener("hashchange", onChange);
+  };
+}
+
+function Page({ hash }: { hash: string }) {
+  const claimId = /^#\/claims\/(.+)$/.exec(hash)?.[1];
+  return claimId ? <ClaimPage claimId={claimId} /> : <Queue />;
+}
 
 export function App() {
-  const [status, setStatus] = useState("checking");
-
-  useEffect(() => {
-    void fetch("/api/health")
-      .then((response) => (response.ok ? "up" : "down"))
-      .catch(() => "down")
-      .then(setStatus);
-  }, []);
-
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash);
   return (
-    <main>
-      <h1>UnderCover</h1>
-      <p>Backend: {status}</p>
-    </main>
+    <>
+      <header className="bar">
+        <a className="brand" href="#/">
+          UnderCover
+        </a>
+      </header>
+      <main>
+        <Page hash={hash} />
+      </main>
+    </>
   );
 }
