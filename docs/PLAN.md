@@ -39,15 +39,15 @@ Every operation has an `operation_id`, a one-line docstring and no optional inpu
 
 Builds the SQLite store, seeded from `data/` on startup, and the read operations. Seeding is idempotent: it never overwrites existing rows, so a restart keeps the agent's work. The database file goes in a git-ignored path.
 
-- [ ] `uv run pytest backend` passes, with tests for seeding and each read route
-- [ ] `GET /api/claims` returns 25 claims, all `waiting`, in claim id order
-- [ ] `GET /api/claims/CLM-1001` returns the story, items, documents, and empty decision and steps
-- [ ] `GET /api/policies/POL-2001` returns the plan and its limits; `GET /api/customers/CUS-3001` returns the claim history
-- [ ] `GET /api/policy-wording` returns the text of `data/policy_wording.md`
-- [ ] An unknown claim id returns 404
-- [ ] Restarting the backend does not reset a claim's status (tested)
-- [ ] The OpenAPI schema shows every operation has an `operation_id` and a docstring summary (tested)
-- [ ] A test fails if any backend code opens `data/evals/`, and `grep -ri evals backend agent` finds no code that reads it
+- [x] `uv run pytest backend` passes, with tests for seeding and each read route
+- [x] `GET /api/claims` returns 25 claims, all `waiting`, in claim id order
+- [x] `GET /api/claims/CLM-1001` returns the story, items, documents, and empty decision and steps
+- [x] `GET /api/policies/POL-2001` returns the plan and its limits; `GET /api/customers/CUS-3001` returns the claim history
+- [x] `GET /api/policy-wording` returns the text of `data/policy_wording.md`
+- [x] An unknown claim id returns 404
+- [x] Restarting the backend does not reset a claim's status (tested)
+- [x] The OpenAPI schema shows every operation has an `operation_id` and a docstring summary (tested)
+- [x] A test fails if any backend code opens `data/evals/`, and `grep -ri evals backend agent` finds no code that reads it
 
 ## Phase 2: Decisions, payment and sign-off
 
