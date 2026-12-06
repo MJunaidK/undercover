@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { ClaimPage } from "./ClaimPage";
+import { Instructions } from "./Instructions";
 import { Queue } from "./Queue";
 
 function subscribe(onChange: () => void) {
@@ -9,7 +10,8 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function Page({ hash }: { hash: string }) {
+function Page({ hash }: Readonly<{ hash: string }>) {
+  if (hash === "#/instructions") return <Instructions />;
   const claimId = /^#\/claims\/(.+)$/.exec(hash)?.[1];
   return claimId ? <ClaimPage claimId={claimId} /> : <Queue />;
 }
@@ -22,6 +24,20 @@ export function App() {
         <a className="brand" href="#/">
           UnderCover
         </a>
+        <nav>
+          <a
+            href="#/"
+            aria-current={hash === "#/instructions" ? undefined : "page"}
+          >
+            Claims
+          </a>
+          <a
+            href="#/instructions"
+            aria-current={hash === "#/instructions" ? "page" : undefined}
+          >
+            Instructions
+          </a>
+        </nav>
       </header>
       <main>
         <Page hash={hash} />

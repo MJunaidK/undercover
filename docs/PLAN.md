@@ -104,12 +104,12 @@ Builds the dashboard in React and TypeScript with strict types and a typed API c
 
 Adds what the team needs to see while the agent works, and the sign-off action.
 
-- [ ] While a claim is `in_progress`, its page polls and shows each step as it arrives, with time and what the agent did; polling stops when the claim is `decided`
-- [ ] An Instructions page shows the agent's instructions, read only, with no edit control
-- [ ] A claim in `awaiting_signoff` shows the amount, a handler picker and a Sign off button; signing off updates the page to `decided` with the name of the handler who signed and when
-- [ ] The Sign off button is not shown for any other status
-- [ ] Browser check with Playwright MCP: run `uv run -m agent CLM-1001` with the stub or a real model while watching its page, and see the steps appear and the status change
-- [ ] vitest tests cover polling, the instructions page and sign-off; `npm run check:ts` passes
+- [x] While a claim is `in_progress`, its page polls and shows each step as it arrives, with time and what the agent did; polling stops when the claim is `decided`
+- [x] An Instructions page shows the agent's instructions, read only, with no edit control
+- [x] A claim in `awaiting_signoff` shows the amount, a handler picker and a Sign off button; signing off updates the page to `decided` with the name of the handler who signed and when
+- [x] The Sign off button is not shown for any other status
+- [x] Browser check with Playwright MCP: run `uv run -m agent CLM-1001` with the stub or a real model while watching its page, and see the steps appear and the status change
+- [x] vitest tests cover polling, the instructions page and sign-off; `npm run check:ts` passes
 
 ## Phase 6: End to end and handover
 
@@ -136,3 +136,5 @@ Choices the plan left open, recorded here so you can review them.
 - **Customers.** `get_customer` returns the name, customer since date and claim history only. Contact details and date of birth stay in the database and are not served.
 - **Browser checks.** The Playwright MCP server was not connected in this session, so I ran the browser checks with Playwright itself: a script drove Chromium against the running app in light and dark mode, counted rows and tiles, followed links, collected console and page errors, and saved screenshots that I read. The same tool runs the end-to-end tests in Phase 6.
 - **Dashboard.** The route is the URL hash (`#/`, `#/claims/CLM-1001`, `#/instructions`), with no router library. Each status has one color: waiting Cerulean, in progress Coral, awaiting sign-off Marigold, decided Sea Green. A failed run uses Raspberry. The status counts above the queue are also the filter buttons. The queue refreshes every two seconds, and a claim page refreshes every two seconds until it is decided, plus once more after that to catch the agent's last step.
+- **Live view.** A claim page refreshes every two seconds while it is waiting, in progress or awaiting sign-off, so a page opened before the agent starts notices the run, and the agent's blocked pay attempt shows up. The agent's tool calls appear as steps with the time, what it did in plain words, and the raw call and result under Details. A refused call, such as a blocked payment, carries a Refused chip. The live browser check ran the real runner (`agent.main.run`) with a scripted stub model that pauses between turns, because no working model key was available.
+- **Sign-off in the dashboard.** The panel asks which handler is signing off, since there is no sign-in. Signing off pays the claim, as in the backend.

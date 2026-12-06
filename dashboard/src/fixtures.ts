@@ -135,16 +135,32 @@ export const handlers: Handler[] = [
 
 export type Routes = Record<string, unknown>;
 
-/** Replaces fetch with answers by path; text answers are sent as plain text. */
+/** Answers with each item in turn, then keeps answering with the last one. */
+export function sequence<T>(items: T[]): () => T {
+  let next = 0;
+  return () => items[Math.min(next++, items.length - 1)];
+}
+
+/**
+ * Replaces fetch with answers by path. An answer can be a function, called on
+ * each request; text is sent as plain text, and a Response is sent as it is.
+ */
 export function stubFetch(routes: Routes) {
-  const respond = (path: string) => {
-    const answer = routes[path];
-    if (answer === undefined) return new Response("not found", { status: 404 });
+  const respond = (path: string, init?: RequestInit) => {
+    const route = routes[path];
+    if (route === undefined) return new Response("not found", { status: 404 });
+    const answer =
+      typeof route === "function"
+        ? (route as (init?: RequestInit) => unknown)(init)
+        : route;
+    if (answer instanceof Response) return answer;
     return typeof answer === "string"
       ? new Response(answer)
       : new Response(JSON.stringify(answer));
   };
-  const fetchMock = vi.fn((path: string) => Promise.resolve(respond(path)));
+  const fetchMock = vi.fn((path: string, init?: RequestInit) =>
+    Promise.resolve(respond(path, init)),
+  );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }

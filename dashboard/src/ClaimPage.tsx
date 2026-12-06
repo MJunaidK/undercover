@@ -3,6 +3,8 @@ import { FailureChip, StatusChip } from "./Chips";
 import { DecisionPanel } from "./DecisionPanel";
 import { day, label, money } from "./format";
 import { CustomerPanel, PolicyPanel } from "./Panels";
+import { SignOffPanel } from "./SignOffPanel";
+import { StepsPanel } from "./StepsPanel";
 import { useLoad } from "./useLoad";
 
 const isLive = (claim: Claim) => claim.status !== "decided";
@@ -61,7 +63,10 @@ function Documents({ claim }: Readonly<{ claim: Claim }>) {
   );
 }
 
-function ClaimDetail({ claim }: Readonly<{ claim: Claim }>) {
+function ClaimDetail({
+  claim,
+  reload,
+}: Readonly<{ claim: Claim; reload: () => void }>) {
   return (
     <>
       <p>
@@ -84,6 +89,14 @@ function ClaimDetail({ claim }: Readonly<{ claim: Claim }>) {
         </div>
         <div className="column">
           <DecisionPanel claim={claim} />
+          {claim.status === "awaiting_signoff" && claim.decision && (
+            <SignOffPanel
+              claimId={claim.claim_id}
+              amount={claim.decision.payout}
+              onSigned={reload}
+            />
+          )}
+          <StepsPanel claim={claim} />
           <PolicyPanel claim={claim} />
           <CustomerPanel claim={claim} />
         </div>
@@ -93,7 +106,7 @@ function ClaimDetail({ claim }: Readonly<{ claim: Claim }>) {
 }
 
 export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
-  const { data: claim, error } = useLoad(fetchClaim, claimId, isLive);
+  const { data: claim, error, reload } = useLoad(fetchClaim, claimId, isLive);
   if (!claim) {
     return error ? (
       <p role="alert" className="notice">
@@ -103,5 +116,5 @@ export function ClaimPage({ claimId }: Readonly<{ claimId: string }>) {
       <p className="muted">Loading the claim</p>
     );
   }
-  return <ClaimDetail claim={claim} />;
+  return <ClaimDetail claim={claim} reload={reload} />;
 }

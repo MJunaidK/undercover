@@ -334,3 +334,128 @@ dd {
   margin: 0;
   padding-left: 20px;
 }
+
+nav {
+  display: flex;
+  gap: 8px;
+  margin-left: 32px;
+}
+
+nav a {
+  padding: 4px 16px;
+  border-radius: 999px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+nav a:hover {
+  background: var(--hover);
+}
+
+nav a[aria-current="page"] {
+  background: var(--panel);
+  font-weight: 600;
+}
+
+.steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 12px;
+}
+
+.clock {
+  color: var(--muted);
+}
+
+details p {
+  margin: 8px 0 4px;
+}
+
+summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+
+pre {
+  max-height: 220px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 12px;
+  background: var(--page);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.signoff {
+  display: grid;
+  gap: 8px;
+}
+
+select {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--ink);
+  font: inherit;
+}
+
+button {
+  font-family: var(--sans);
+}
+
+.signoff button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--sea-green);
+  color: var(--midnight);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.signoff button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.signoff-error {
+  color: var(--caution);
+  font-weight: 600;
+}
+
+.markdown {
+  max-width: 820px;
+}
+
+.markdown h1 {
+  font-size: 1.5rem;
+}
+
+.markdown h2 {
+  margin-top: 28px;
+}
+
+.markdown code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--page);
+  font-family: var(--mono);
+  font-size: 0.875em;
+}
+
+.markdown li {
+  margin-bottom: 6px;
+}

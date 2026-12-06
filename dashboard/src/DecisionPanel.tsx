@@ -29,11 +29,7 @@ export function DecisionPanel({ claim }: Readonly<{ claim: Claim }>) {
     return (
       <section className="panel">
         <h2>Decision</h2>
-        <p className="muted">
-          {claim.status === "in_progress"
-            ? "The agent is working on this claim."
-            : "No decision yet."}
-        </p>
+        <p className="muted">No decision yet.</p>
       </section>
     );
   }
