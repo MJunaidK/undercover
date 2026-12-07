@@ -1,10 +1,10 @@
 import { fetchClaim, type Claim } from "./api";
 import { FailureChip, StatusChip } from "./Chips";
 import { DecisionPanel } from "./DecisionPanel";
-import { day, label, money } from "./format";
+import { day, failureFate, label, money } from "./format";
 import { CustomerPanel, PolicyPanel } from "./Panels";
 import { SignOffPanel } from "./SignOffPanel";
-import { StepsPanel } from "./StepsPanel";
+import { ReadPanel, StepsPanel } from "./StepsPanel";
 import { useLoad } from "./useLoad";
 
 const isLive = (claim: Claim) => claim.status !== "decided";
@@ -79,7 +79,8 @@ function ClaimDetail({
       <p className="muted">{claim.summary}</p>
       {claim.failure && (
         <p className="failure" role="alert">
-          <FailureChip /> The last run failed: {claim.failure}
+          <FailureChip /> {failureFate(claim)} The last run failed:{" "}
+          {claim.failure}
         </p>
       )}
       <div className="columns">
@@ -96,6 +97,7 @@ function ClaimDetail({
               onSigned={reload}
             />
           )}
+          <ReadPanel claim={claim} />
           <StepsPanel claim={claim} />
           <PolicyPanel claim={claim} />
           <CustomerPanel claim={claim} />

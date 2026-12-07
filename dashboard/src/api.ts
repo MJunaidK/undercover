@@ -1,4 +1,10 @@
-export type Status = "waiting" | "in_progress" | "awaiting_signoff" | "decided";
+export type Status =
+  | "waiting"
+  | "in_progress"
+  | "awaiting_signoff"
+  | "decided"
+  | "left_for_handler";
+export type TodoStatus = "todo" | "in_progress" | "done" | "left_for_handler";
 export type Outcome = "approve" | "decline" | "refer";
 
 export interface ClaimSummary {
@@ -10,6 +16,7 @@ export interface ClaimSummary {
   amount_claimed: number;
   status: Status;
   failure: string | null;
+  failed_attempts: number;
 }
 
 export interface Item {
@@ -63,6 +70,24 @@ export interface Claim extends ClaimSummary {
   payment: Payment | null;
   sign_off: SignOff | null;
   steps: Step[];
+}
+
+export interface Todo {
+  task: string;
+  status: TodoStatus;
+}
+
+export interface Run {
+  run_id: number;
+  cap: number;
+  started_at: string;
+  finished_at: string | null;
+  todos: Todo[];
+  summary: string | null;
+}
+
+export interface CurrentRun {
+  run: Run | null;
 }
 
 export interface Plan {
@@ -142,8 +167,22 @@ export const fetchCustomer = (customerId: string) =>
   getJson<Customer>(`/api/customers/${customerId}`);
 export const fetchHandlers = () => getJson<Handler[]>("/api/handlers");
 
-export async function fetchInstructions(): Promise<string> {
-  return (await request("/api/instructions")).text();
+export const fetchCurrentRun = async (): Promise<CurrentRun> => ({
+  run: await getJson<Run | null>("/api/runs/current"),
+});
+
+export interface Instructions {
+  queue: string;
+  claim: string;
+}
+
+export async function fetchInstructions(): Promise<Instructions> {
+  const [queue, claim] = await Promise.all(
+    ["queue", "claim"].map(async (name) =>
+      (await request(`/api/instructions/${name}`)).text(),
+    ),
+  );
+  return { queue, claim };
 }
 
 export async function signOff(

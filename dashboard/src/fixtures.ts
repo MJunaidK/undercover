@@ -5,6 +5,7 @@ import type {
   Customer,
   Handler,
   Policy,
+  Run,
   Status,
 } from "./api";
 
@@ -27,6 +28,7 @@ export function summaries(count = 25): ClaimSummary[] {
     amount_claimed: 420 + index,
     status: STATUS_CYCLE[index % STATUS_CYCLE.length] ?? "waiting",
     failure: null,
+    failed_attempts: 0,
   }));
 }
 
@@ -40,6 +42,7 @@ export function claim(changes: Partial<Claim> = {}): Claim {
     amount_claimed: 420,
     status: "waiting",
     failure: null,
+    failed_attempts: 0,
     policy_id: "POL-2001",
     submitted_on: "2026-06-24",
     incident_date: "2026-06-18",
@@ -132,6 +135,26 @@ export const handlers: Handler[] = [
   { handler_id: "HND-02", name: "Marcus Oyelaran", role: "Claims Handler" },
   { handler_id: "HND-03", name: "Priya Raman", role: "Claims Handler" },
 ];
+
+export function run(changes: Partial<Run> = {}): Run {
+  return {
+    run_id: 1,
+    cap: 5,
+    started_at: "2026-12-05T14:00:00+00:00",
+    finished_at: null,
+    todos: [],
+    summary: null,
+    ...changes,
+  };
+}
+
+export const queueRoutes = (
+  claims: ClaimSummary[],
+  current: Run | null = null,
+) => ({
+  "/api/claims": claims,
+  "/api/runs/current": current,
+});
 
 export type Routes = Record<string, unknown>;
 

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { fetchClaims, type ClaimSummary, type Status } from "./api";
 import { FailureChip, StatusChip } from "./Chips";
-import { label, money, STATUS_LABELS, STATUSES } from "./format";
+import { failureFate, label, money, STATUS_LABELS, STATUSES } from "./format";
+import { RunPanel } from "./RunPanel";
 import { useLoad } from "./useLoad";
 
 type Filter = Status | "all";
@@ -20,7 +21,7 @@ function ClaimRow({ claim }: Readonly<{ claim: ClaimSummary }>) {
         <div className="muted">{claim.summary}</div>
         {claim.failure && (
           <div className="failure-line">
-            <FailureChip /> {claim.failure}
+            <FailureChip /> {failureFate(claim)} {claim.failure}
           </div>
         )}
       </td>
@@ -54,6 +55,7 @@ export function Queue() {
   return (
     <>
       <h1>Claims queue</h1>
+      <RunPanel />
       <div className="tiles" role="group" aria-label="Filter by status">
         <button
           type="button"

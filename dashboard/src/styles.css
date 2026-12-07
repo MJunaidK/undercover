@@ -143,7 +143,8 @@ main {
   vertical-align: middle;
 }
 
-.waiting {
+.waiting,
+.todo {
   background: var(--cerulean);
   color: #ffffff;
 }
@@ -159,11 +160,13 @@ main {
 }
 
 .decided,
+.done,
 .approve {
   background: var(--sea-green);
 }
 
-.failed {
+.failed,
+.left_for_handler {
   background: var(--raspberry);
   color: #ffffff;
 }
@@ -208,7 +211,25 @@ main {
   background: var(--sea-mist);
 }
 
-.tile.waiting.selected {
+.tile.selected.waiting {
+  background: var(--cerulean);
+  color: #ffffff;
+}
+
+.tile.selected.in_progress {
+  background: var(--coral);
+}
+
+.tile.selected.awaiting_signoff {
+  background: var(--marigold);
+}
+
+.tile.selected.decided {
+  background: var(--sea-green);
+}
+
+.tile.selected.left_for_handler {
+  background: var(--raspberry);
   color: #ffffff;
 }
 
@@ -246,6 +267,30 @@ td {
 .queue td:last-child,
 .queue th:last-child {
   border-radius: 0 12px 12px 0;
+}
+
+.run h3 {
+  margin-top: 16px;
+}
+
+.todos {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todos li {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.summary {
+  margin: 0;
+  white-space: pre-line;
 }
 
 .failure-line {

@@ -39,9 +39,9 @@ A model call that fails is retried twice, and a backend call that raises is retr
 
 `dashboard/` is React, Vite and strict TypeScript with a typed API client (`src/api.ts`), styled to `docs/BRAND.md` in light and dark mode.
 
-- `#/` the queue: every claim with customer, type, amount and status. The count per status above it filters the list. A failed run shows in the alert color.
-- `#/claims/CLM-1001` a claim: story, items, documents, policy, customer history and, once decided, the decision, payout, reason and policy section. While the claim is waiting, in progress or awaiting sign-off the page refreshes every two seconds and lists each step the agent took; refreshing stops once it is decided. A claim awaiting sign-off has a handler picker and a Sign off button.
-- `#/instructions` the agent's instructions, read only. It still reads the old single route, which is gone, and is updated in the dashboard phase of the harness build.
+- `#/` the queue. At the top is the run panel: the latest run's to-do list, with a chip for each item (To do, In progress, Done or Left for a handler), its cap, how many items are done and, once the run is closed, the summary for the handlers. It refreshes every two seconds, so the list fills in and is ticked off while the agent works. Below it is every claim with customer, type, amount and status. The count per status above the list filters it. A claim that failed shows in the alert color how often and where it went, such as "Failed once, back in the queue" or "Failed twice, left for a handler", with the message. A selected status tile fills with its status color.
+- `#/claims/CLM-1001` a claim: story, items, documents, policy, customer history and, once decided, the decision, payout, reason and policy section. "What the agent read" lists each section of the wording and the manual the agent read. While the claim is waiting, in progress or awaiting sign-off the page refreshes every two seconds and lists each step the agent took; refreshing stops once it is decided. A claim awaiting sign-off has a handler picker and a Sign off button.
+- `#/instructions` both sets of the agent's instructions, for running the queue and for working a claim, read only.
 
 ## Run
 

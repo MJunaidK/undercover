@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { Claim, Step } from "./api";
@@ -132,10 +133,12 @@ it("keeps polling a claim that is awaiting sign-off", async () => {
 });
 
 it("lists steps with the time, what the agent did and the details", async () => {
-  const steps = [step(1, "get_policy_wording"), step(2, "something_else")];
+  const steps = [step(1, "list_sections"), step(2, "something_else")];
   stubFetch(claimRoutes(claim({ status: "decided", steps })));
   render(<ClaimPage claimId="CLM-1001" />);
-  expect(await screen.findByText("Read the policy wording")).toBeDefined();
+  expect(
+    await screen.findByText("Looked at a document's contents"),
+  ).toBeDefined();
   expect(
     screen.getByText("something_else", { selector: "strong" }),
   ).toBeDefined();
@@ -214,3 +217,56 @@ it.each(["waiting", "in_progress", "decided"] as const)(
     expect(screen.queryByRole("heading", { name: "Sign-off" })).toBeNull();
   },
 );
+
+it("lists the sections the agent read, each once, and names them in the steps", async () => {
+  const manual = "Claims manual, section 9: Repeat claims\n\nA third claim";
+  const steps = [
+    step(1, "get_claim"),
+    step(2, "read_section", manual),
+    step(3, "read_section", manual),
+    step(4, "read_section", "Error 404: Unknown section 99 of claims_manual"),
+    step(5, "search_documents", "[claims_manual 9] Repeat claims: ..."),
+  ];
+  stubFetch(claimRoutes(claim({ status: "decided", steps })));
+  render(<ClaimPage claimId="CLM-1001" />);
+  const heading = await screen.findByText("What the agent read");
+  const panel = heading.closest("section");
+  if (!panel) throw new Error("no panel");
+  expect(within(panel).getAllByRole("listitem")).toHaveLength(1);
+  expect(
+    within(panel).getByText("Claims manual, section 9: Repeat claims"),
+  ).toBeDefined();
+  expect(
+    screen.getAllByText("Read Claims manual, section 9: Repeat claims"),
+  ).toHaveLength(2);
+  expect(screen.getByText("Tried to read a section")).toBeDefined();
+  expect(screen.getByText("Searched the documents")).toBeDefined();
+});
+
+it("says so when the agent worked a claim without reading a section", async () => {
+  const steps = [step(1, "get_claim")];
+  stubFetch(claimRoutes(claim({ status: "decided", steps })));
+  render(<ClaimPage claimId="CLM-1001" />);
+  expect(await screen.findByText(/has not read a section/)).toBeDefined();
+});
+
+it("shows no reading panel for a claim the agent has not worked", async () => {
+  stubFetch(claimRoutes(claim()));
+  render(<ClaimPage claimId="CLM-1001" />);
+  expect(await screen.findByText("No steps recorded yet.")).toBeDefined();
+  expect(screen.queryByText("What the agent read")).toBeNull();
+});
+
+it("says where a failed claim went", async () => {
+  const failed = claim({
+    status: "left_for_handler",
+    failure: "RuntimeError: model unavailable",
+    failed_attempts: 2,
+  });
+  stubFetch(claimRoutes(failed));
+  render(<ClaimPage claimId="CLM-1001" />);
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain("Failed twice, left for a handler.");
+  expect(alert.textContent).toContain("RuntimeError: model unavailable");
+  expect(screen.getAllByText("Left for a handler").length).toBeGreaterThan(0);
+});

@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Queue } from "./Queue";
-import { stubFetch, summaries } from "./fixtures";
+import { queueRoutes, stubFetch, summaries } from "./fixtures";
 
 afterEach(() => {
   cleanup();
@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 it("lists every claim with its customer, type, amount and status", async () => {
-  stubFetch({ "/api/claims": summaries() });
+  stubFetch(queueRoutes(summaries()));
   render(<Queue />);
   expect(await screen.findByText("CLM-1001")).toBeDefined();
   expect(screen.getAllByRole("row")).toHaveLength(26);
@@ -28,7 +28,7 @@ it("lists every claim with its customer, type, amount and status", async () => {
 });
 
 it("counts the claims in each status", async () => {
-  stubFetch({ "/api/claims": summaries() });
+  stubFetch(queueRoutes(summaries()));
   render(<Queue />);
   await screen.findByText("CLM-1001");
   const filter = screen.getByRole("group", { name: "Filter by status" });
@@ -38,10 +38,11 @@ it("counts the claims in each status", async () => {
   expect(tile("4 In progress")).toBeDefined();
   expect(tile("4 Awaiting sign-off")).toBeDefined();
   expect(tile("4 Decided")).toBeDefined();
+  expect(tile("0 Left for a handler")).toBeDefined();
 });
 
 it("filters the queue by status", async () => {
-  stubFetch({ "/api/claims": summaries() });
+  stubFetch(queueRoutes(summaries()));
   render(<Queue />);
   await screen.findByText("CLM-1001");
   fireEvent.click(screen.getByRole("button", { name: "4 Awaiting sign-off" }));
@@ -62,13 +63,33 @@ it("shows a failed run on the claim, with the message", async () => {
   claims[1] = {
     ...claims[1],
     failure: "The agent reached its limit of 40 steps",
+    failed_attempts: 1,
   };
-  stubFetch({ "/api/claims": claims });
+  stubFetch(queueRoutes(claims));
   render(<Queue />);
   expect(
     await screen.findByText(/reached its limit of 40 steps/),
   ).toBeDefined();
   expect(screen.getAllByText("Failed")).toHaveLength(1);
+  expect(screen.getByText(/once, back in the queue\./)).toBeDefined();
+});
+
+it("shows a claim left for a handler, with its message, and filters to it", async () => {
+  const claims = summaries(3);
+  claims[2] = {
+    ...claims[2],
+    status: "left_for_handler",
+    failure: "RuntimeError: model unavailable",
+    failed_attempts: 2,
+  };
+  stubFetch(queueRoutes(claims));
+  render(<Queue />);
+  expect(await screen.findByText(/twice, left for a handler\./)).toBeDefined();
+  expect(screen.getByText(/RuntimeError: model unavailable/)).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "1 Left for a handler" }));
+  expect(screen.getAllByRole("row")).toHaveLength(2);
+  expect(screen.getByText("CLM-1003")).toBeDefined();
+  expect(screen.queryByText("CLM-1001")).toBeNull();
 });
 
 it("tells the handler when the queue cannot be loaded", async () => {

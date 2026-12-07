@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { Instructions } from "./Instructions";
 import { Markdown } from "./Markdown";
-import { stubFetch, summaries } from "./fixtures";
+import { queueRoutes, stubFetch, summaries } from "./fixtures";
 
 afterEach(() => {
   cleanup();
@@ -11,7 +11,12 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-const TEXT = `# UnderCover Agent instructions
+const QUEUE = `# UnderCover Agent: running the queue
+
+You run the queue.
+`;
+
+const CLAIM = `# UnderCover Agent: working a claim
 
 You are the agent.
 
@@ -24,12 +29,26 @@ You are the agent.
 - **Decline** when excluded.
 `;
 
-it("shows the instructions, read only", async () => {
-  stubFetch({ "/api/instructions": TEXT });
+const ROUTES = {
+  "/api/instructions/queue": QUEUE,
+  "/api/instructions/claim": CLAIM,
+};
+
+it("shows both sets of instructions, read only", async () => {
+  stubFetch(ROUTES);
   render(<Instructions />);
   expect(
     await screen.findByRole("heading", { name: "How to work a claim" }),
   ).toBeDefined();
+  expect(
+    screen.getByRole("heading", {
+      name: "UnderCover Agent: running the queue",
+    }),
+  ).toBeDefined();
+  expect(
+    screen.getByRole("heading", { name: "UnderCover Agent: working a claim" }),
+  ).toBeDefined();
+  expect(screen.getByText("You run the queue.")).toBeDefined();
   expect(screen.getByText("You are the agent.")).toBeDefined();
   expect(screen.getAllByRole("listitem")).toHaveLength(4);
   expect(screen.getByText("get_claim").tagName).toBe("CODE");
@@ -48,7 +67,7 @@ it("says when the instructions cannot be loaded", async () => {
 });
 
 it("is reached from the navigation", async () => {
-  stubFetch({ "/api/claims": summaries(2), "/api/instructions": TEXT });
+  stubFetch({ ...queueRoutes(summaries(2)), ...ROUTES });
   render(<App />);
   await screen.findByText("Claims queue");
   expect(

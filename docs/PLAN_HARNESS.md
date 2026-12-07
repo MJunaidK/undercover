@@ -121,15 +121,17 @@ Builds the queue agent and `uv run -m agent`. The queue agent has four tools: `l
 
 Builds what the team sees. The queue page gets a run panel above the status tiles with the to-do list, the cap and, once the run is closed, the summary. The claim page gets a panel of the sections the agent read. The instructions page shows both sets. The brand colors are as in `docs/BRAND.md`: the four to-do states reuse the status colors (to do Cerulean, in progress Coral, done Sea Green, left for a handler Raspberry), with no one-sided borders and no gradients.
 
-- [ ] `npm run check:ts` passes with 80% coverage, with vitest tests that stub `fetch`
-- [ ] The status type, tiles, chips and filter include `left_for_handler`, labeled "Left for a handler"; a waiting claim that has failed once shows "Failed once, back in the queue" with its message, and a claim left for a handler shows its message (tested)
-- [ ] The run panel shows the to-do items with a chip for each state, the cap, "Running" or "Finished", and the summary once the run is closed; with no run it says there is no run yet (tested)
-- [ ] The run panel keeps refreshing every two seconds and shows a changed list without a reload (tested with a stubbed `fetch`)
-- [ ] The claim page lists the sections the agent read, from its `read_section` steps, such as "Claims manual, 9. Repeat claims", and the steps panel gives the new tools plain labels (tested)
-- [ ] The instructions page shows "Running the queue" and "Working a claim", read only, with no edit control (tested)
-- [ ] Browser check with Playwright MCP: with a stub run in progress, the queue page at http://localhost:5173 shows the to-do list filling in and being ticked off, and the page shows no console errors
-- [ ] Browser check in light and dark mode: the run panel and the new chips are readable and use the brand colors
-- [ ] No `any` in the TypeScript and no brand rules broken (checked by reading the styles)
+- [x] `npm run check:ts` passes with 80% coverage, with vitest tests that stub `fetch`
+- [x] The status type, tiles, chips and filter include `left_for_handler`, labeled "Left for a handler"; a waiting claim that has failed once shows "Failed once, back in the queue" with its message, and a claim left for a handler shows its message (tested)
+- [x] The run panel shows the to-do items with a chip for each state, the cap, "Running" or "Finished", and the summary once the run is closed; with no run it says there is no run yet (tested)
+- [x] The run panel keeps refreshing every two seconds and shows a changed list without a reload (tested with a stubbed `fetch`)
+- [x] The claim page lists the sections the agent read, from its `read_section` steps, such as "Claims manual, 9. Repeat claims", and the steps panel gives the new tools plain labels (tested)
+- [x] The instructions page shows both sets, each under its own heading ("UnderCover Agent: running the queue" and "UnderCover Agent: working a claim"), read only, with no edit control (tested)
+- [x] Browser check with Playwright MCP: with a stub run in progress, the queue page at http://localhost:5173 shows the to-do list filling in and being ticked off, and the page shows no console errors
+- [x] Browser check in light and dark mode: the run panel and the new chips are readable and use the brand colors
+- [x] No `any` in the TypeScript and no brand rules broken (checked by reading the styles)
+
+Notes from the build. The Playwright MCP server was not connected in this session, so I ran the browser checks with Playwright itself: a script drove Chromium against a throwaway backend and dashboard in light and dark mode, moved the run on through the API while the page was open, collected console and page errors (none), and saved screenshots that I read. The check showed that a selected status tile never took its status color, which left "Waiting" in white on a pale background in light mode. That was in the pilot. Selected tiles now fill with their status color.
 
 ## Phase 6: End to end, docs and a live run
 
