@@ -103,19 +103,19 @@ Rebuilds the pilot's agent as a claim agent that can be started fresh for one cl
 
 Builds the queue agent and `uv run -m agent`. The queue agent has four tools: `list_waiting_claims` (id, type, amount, summary, failed attempts and last failure for each), `write_todos`, `work_claim` and `finish_run`. It chooses the order itself and keeps its own to-do list. `work_claim` checks the cap, starts a claim agent with a fresh context, always catches whatever that agent raises, makes sure the claim is not left in progress, and returns one line from the claim's stored state, not from what the model says. The runner starts the run, streams it with a step limit that grows with the cap, prints each claim's line as it arrives, closes the run if the agent did not, and prints the summary.
 
-- [ ] The queue agent's tools are exactly the four above, with none of the claim agent's tools and none of `sign_off_claim`, `start_claim`, `add_step` or `fail_claim` (tested)
-- [ ] With a stub queue agent and a stub claim agent over three claims, the run is stored with its cap, each `write_todos` call replaces the stored list, the final list holds the statuses the stub wrote, the three claims are decided, and `finished_at` and the summary are stored (tested)
-- [ ] The claim agent's first model call sees only its instructions and one message naming the claim, on the third claim as on the first, and the queue agent's messages never hold a claim's story or documents (tested)
-- [ ] With a cap of 2 over five waiting claims, exactly two are worked, `work_claim` on a third returns a cap message and starts nothing, and three claims stay `waiting` (tested)
-- [ ] A claim whose agent raises does not stop the run: the next claim is worked, the failed claim is `waiting` with its message and `failed_attempts` 1, and the run still finishes (tested)
-- [ ] A failed claim is tried again in the same run, using no extra cap, and then decided; its steps from both attempts are kept (tested)
-- [ ] A claim that fails twice is `left_for_handler`, a third `work_claim` on it returns the 409 text, and the summary names it (tested)
-- [ ] `finish_run` called with a waiting claim still within the cap returns an error naming that claim and does not close the run; once it is worked, `finish_run` closes it (tested)
-- [ ] `finish_run` is accepted when only claims beyond the cap or left for a handler remain (tested)
-- [ ] A queue agent that ends without `finish_run`, or raises after its retries, leaves no claim `in_progress`, and the runner closes the run with a summary saying how it ended (tested)
-- [ ] The queue agent loads its instructions from `GET /api/instructions/queue` (tested)
-- [ ] `uv run -m agent` runs the queue, `uv run -m agent --cap 5` caps it, and `uv run -m agent CLM-1001` works one claim with no run; a claim that is not waiting, `CLM-1001 --cap 2` and `--cap 0` each print a clear error and exit with a non-zero code; with no waiting claims it says so and starts no run (all tested)
-- [ ] `uv run pytest` passes with coverage of at least 80%
+- [x] The queue agent's tools are exactly the four above, with none of the claim agent's tools and none of `sign_off_claim`, `start_claim`, `add_step` or `fail_claim` (tested)
+- [x] With a stub queue agent and a stub claim agent over three claims, the run is stored with its cap, each `write_todos` call replaces the stored list, the final list holds the statuses the stub wrote, the three claims are decided, and `finished_at` and the summary are stored (tested)
+- [x] The claim agent's first model call sees only its instructions and one message naming the claim, on the third claim as on the first, and the queue agent's messages never hold a claim's story or documents (tested)
+- [x] With a cap of 2 over five waiting claims, exactly two are worked, `work_claim` on a third returns a cap message and starts nothing, and three claims stay `waiting` (tested)
+- [x] A claim whose agent raises does not stop the run: the next claim is worked, the failed claim is `waiting` with its message and `failed_attempts` 1, and the run still finishes (tested)
+- [x] A failed claim is tried again in the same run, using no extra cap, and then decided; its steps from both attempts are kept (tested)
+- [x] A claim that fails twice is `left_for_handler`, a third `work_claim` on it returns a line saying it was not started and why, and the summary names it (tested)
+- [x] `finish_run` called with a waiting claim still within the cap returns an error naming that claim and does not close the run; once it is worked, `finish_run` closes it (tested)
+- [x] `finish_run` is accepted when only claims beyond the cap or left for a handler remain (tested)
+- [x] A queue agent that ends without `finish_run`, or raises after its retries, leaves no claim `in_progress`, and the runner closes the run with a summary saying how it ended (tested)
+- [x] The queue agent loads its instructions from `GET /api/instructions/queue` (tested)
+- [x] `uv run -m agent` runs the queue, `uv run -m agent --cap 5` caps it, and `uv run -m agent CLM-1001` works one claim with no run; a claim that is not waiting, `CLM-1001 --cap 2` and `--cap 0` each print a clear error and exit with a non-zero code; with no waiting claims it says so and starts no run (all tested)
+- [x] `uv run pytest` passes with coverage of at least 80%
 
 ## Phase 5: Dashboard
 

@@ -27,11 +27,13 @@ A claim moves `waiting`, `in_progress`, then `decided`. A claim never gets a sec
 
 ### Agent
 
-`agent/` is LangChain `create_agent` on OpenRouter, with `deepseek/deepseek-v4.1-flash` at low reasoning effort or the model in `MODEL_NAME`. It is in four modules: `api.py` (the backend client), `model.py` (the model and its retries), `claim.py` (the claim agent) and `__main__.py` (the command line).
+`agent/` is LangChain `create_agent` on OpenRouter, with `deepseek/deepseek-v4.1-flash` at low reasoning effort or the model in `MODEL_NAME`. It is in five modules: `api.py` (the backend client), `model.py` (the model and its retries), `claim.py` (the claim agent), `queue_agent.py` (the queue agent) and `__main__.py` (the command line).
 
-`claim.run(claim_id, thread_id)` works one claim from a clean start. It loads the instructions from `get_claim_instructions`, starts the claim, lets the model work it with eight tools and records each tool call and result as a step. The tools are `get_claim`, `get_policy`, `get_customer`, `list_sections`, `search_documents`, `read_section`, `decide_claim` and `pay_claim`. The agent looks up the sections of the wording and the manual it needs and is handed neither document. The model cannot start a claim, sign off, or record steps and failures.
+**The queue agent** runs the queue. It has four tools: `list_waiting_claims`, `write_todos`, `work_claim` and `finish_run`. It reads its instructions from `get_queue_instructions`, chooses the order itself and keeps a to-do list, which `write_todos` stores on the run for the dashboard. A run has a cap, the most claims it may work. `work_claim` refuses past the cap, and a claim worked again after a failure does not use the cap up. `finish_run` refuses while a waiting claim is still within the cap and names the claims missed. If the agent ends without finishing, or fails, the runner closes the run with a note on why. A step limit grows with the cap.
 
-A model call that fails is retried twice, and a backend call that raises is retried twice, then goes back to the model as text. A model call that still fails raises, so the claim shows the real error. A run is limited to 60 graph steps. If a run raises, hits the limit, ends with no decision, or approves a payout within the limit without paying it, the claim goes back to `waiting` with the reason, and the second time it is `left_for_handler`. An over-limit approval that is left unpaid is correct, not a failure. Tool errors, such as a refused payment, go back to the model as text.
+**The claim agent** works one claim from a clean start, so each `work_claim` begins with only the claim agent's instructions and the claim's id. `claim.run(claim_id, thread_id)` loads the instructions from `get_claim_instructions`, starts the claim, lets the model work it with eight tools and records each tool call and result as a step on the claim. The tools are `get_claim`, `get_policy`, `get_customer`, `list_sections`, `search_documents`, `read_section`, `decide_claim` and `pay_claim`. The agent looks up the sections of the wording and the manual it needs and is handed neither document. The model cannot start a claim, sign off, or record steps and failures. `work_claim` returns one line from the claim's stored state, such as `CLM-1003: approve $420.00, decided`.
+
+A model call that fails is retried twice, and a backend call that raises is retried twice, then goes back to the model as text. A model call that still fails raises, so the claim shows the real error. A claim run is limited to 60 graph steps. If a claim run raises, hits the limit, ends with no decision, or approves a payout within the limit without paying it, the claim goes back to `waiting` with the reason, and the second time it is `left_for_handler`. An over-limit approval that is left unpaid is correct, not a failure. Tool errors, such as a refused payment, go back to the model as text. One bad claim never stops the run and no claim is left in progress.
 
 ### Dashboard
 
@@ -46,7 +48,7 @@ A model call that fails is retried twice, and a backend call that raises is retr
 - `uv sync` and `npm install` once.
 - `npm run dev` starts the backend on http://localhost:8000 and the dashboard on http://localhost:5173.
 - `uv run -m backend.seed` empties the database and seeds it again, with every claim waiting. Run it once after pulling this build, because the table definitions changed.
-- With the backend running, `uv run -m agent` works every waiting claim in claim id order and prints one line per claim. `uv run -m agent CLM-1001` works one claim, which must be waiting. Both need `OPENROUTER_API_KEY` in `.env`.
+- With the backend running, `uv run -m agent` runs the queue agent on every waiting claim, prints one line per claim as it is worked and then the summary. `uv run -m agent --cap 5` works at most five claims and leaves the rest waiting, which is the way to try it. `uv run -m agent CLM-1001` works one claim, which must be waiting, with no run and no to-do list. All need `OPENROUTER_API_KEY` in `.env`. Reseed with `uv run -m backend.seed` before a trial.
 
 ## Checks
 
@@ -54,7 +56,7 @@ A model call that fails is retried twice, and a backend call that raises is retr
 
 - Python tests never call a model: the agent tests use stub models, and every test gets its own temporary database.
 - `e2e/` runs its own backend (port 8001, a fresh temporary database) and dashboard (port 5174), apart from `npm run dev`. A stub agent drives claims through the API: the queue, a claim's steps and decision, steps appearing live, an over-limit claim blocked until sign-off, a failed run, and the read-only instructions page.
-- Rules the tests hold: no code in `backend/` or `agent/` reads the handlers' answer key in `data/`; the claim agent has exactly eight tools; the agent code holds no instructions and reads no files in `data/`.
+- Rules the tests hold: no code in `backend/` or `agent/` reads the handlers' answer key in `data/`; the claim agent has exactly eight tools and the queue agent exactly four; the agent code holds no instructions and reads no files in `data/`.
 
 ## Not done yet
 

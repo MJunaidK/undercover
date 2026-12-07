@@ -43,16 +43,26 @@ class Flaky(StubModel):
 
 
 class Decliner(StubModel):
-    """Declines the claim it is asked to work, or raises on the one in broken_on."""
+    """Reads a claim and declines it, and raises on the claim in broken_on.
+
+    It raises on the call after the claim is read, as many times as breaks says. A
+    claim attempt makes three calls before it gives up, so a break of 3 fails one
+    attempt and 100 fails every attempt.
+    """
 
     broken_on: str = ""
+    breaks: int = 100
 
     def _generate(self, messages, *args, **kwargs):
+        self.seen.append(messages)
         last = messages[-1]
-        if isinstance(last, ToolMessage):
+        claim_id = messages[1].text.rstrip(".").split()[-1]
+        if not isinstance(last, ToolMessage):
+            return result(use(call("get_claim", claim_id=claim_id)))
+        if last.name == "decide_claim":
             return result(AIMessage(content="Done."))
-        claim_id = last.text.rstrip(".").split()[-1]
-        if claim_id == self.broken_on:
+        if claim_id == self.broken_on and self.breaks > 0:
+            self.breaks -= 1
             raise RuntimeError("model unavailable")
         return result(
             use(
