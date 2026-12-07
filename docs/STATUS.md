@@ -14,7 +14,9 @@ Every operation has an `operation_id`, a one-line docstring and no optional inpu
 |---|---|
 | `list_claims`, `get_claim` | The queue, and one claim in full with its decision, payment, sign-off and steps |
 | `get_policy`, `get_customer` | A policy with its plan's limits, and a customer's name and claim history. Contact details and date of birth are not served |
-| `get_policy_wording`, `get_instructions` | The wording and the agent's instructions (`backend/instructions.md`), as text |
+| `get_policy_wording` | The whole wording, as text |
+| `get_queue_instructions`, `get_claim_instructions` | The two sets of instructions, as text (`backend/instructions/queue.md` and `claim.md`) |
+| `list_sections`, `search_documents`, `read_section` | The contents of the wording or the claims manual, a keyword search across both, and one section in full |
 | `list_handlers` | The three handlers |
 | `start_claim`, `add_step`, `fail_claim` | The runner's operations: start a claim, record a step, record a failed run |
 | `decide_claim`, `pay_claim` | Record approve, decline or refer; pay the approved payout |
@@ -25,7 +27,7 @@ A claim moves `waiting`, `in_progress`, then `decided`. A claim never gets a sec
 
 ### Agent
 
-`agent/` is LangChain `create_agent` on OpenRouter, with `openai/gpt-6-luna` at low reasoning effort or the model in `MODEL_NAME`. `run(claim_id, thread_id)` loads the instructions from `get_instructions`, starts the claim, lets the model work it with six tools (`get_claim`, `get_policy`, `get_customer`, `get_policy_wording`, `decide_claim`, `pay_claim`) and records each tool call and result as a step. The model cannot start a claim, sign off, or record steps and failures.
+`agent/` is LangChain `create_agent` on OpenRouter, with `openai/gpt-6-luna` at low reasoning effort or the model in `MODEL_NAME`. `run(claim_id, thread_id)` loads the instructions from `get_claim_instructions`, starts the claim, lets the model work it with six tools (`get_claim`, `get_policy`, `get_customer`, `get_policy_wording`, `decide_claim`, `pay_claim`) and records each tool call and result as a step. The model cannot start a claim, sign off, or record steps and failures.
 
 A run is limited to 40 graph steps. If a run raises, hits the limit, ends with no decision, or approves a payout within the limit without paying it, the claim goes back to `waiting` with the reason. An over-limit approval that is left unpaid is correct, not a failure. Tool errors, such as a refused payment, go back to the model as text.
 
@@ -35,7 +37,7 @@ A run is limited to 40 graph steps. If a run raises, hits the limit, ends with n
 
 - `#/` the queue: every claim with customer, type, amount and status. The count per status above it filters the list. A failed run shows in the alert color.
 - `#/claims/CLM-1001` a claim: story, items, documents, policy, customer history and, once decided, the decision, payout, reason and policy section. While the claim is waiting, in progress or awaiting sign-off the page refreshes every two seconds and lists each step the agent took; refreshing stops once it is decided. A claim awaiting sign-off has a handler picker and a Sign off button.
-- `#/instructions` the agent's instructions, read only.
+- `#/instructions` the agent's instructions, read only. It still reads the old single route, which is gone, and is updated in the dashboard phase of the harness build.
 
 ## Run
 

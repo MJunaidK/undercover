@@ -155,12 +155,14 @@ def test_the_instructions_come_from_the_backend(api: TestClient):
     main.run(CLAIM, "thread-1", model)
     system = model.seen[0][0]
     assert isinstance(system, SystemMessage)
-    assert system.text == api.get("/api/instructions").text
+    assert system.text == api.get("/api/instructions/claim").text
 
 
 def test_the_agent_code_holds_no_instructions_and_reads_no_data():
     source = Path(main.__file__).read_text(encoding="utf-8")
-    instructions = Path(main.__file__).parents[1] / "backend" / "instructions.md"
+    instructions = (
+        Path(main.__file__).parents[1] / "backend" / "instructions" / "claim.md"
+    )
     first_sentence = re.split(
         r"(?<=\.)\s", instructions.read_text(encoding="utf-8").split("\n\n")[1]
     )[0]

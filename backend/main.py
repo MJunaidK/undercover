@@ -10,6 +10,7 @@ from typing import NoReturn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import PlainTextResponse
 
+from backend import documents
 from backend.db import BACKEND_DIR, DATA_DIR, init_db, load_json, read, write
 from backend.models import (
     Claim,
@@ -23,6 +24,9 @@ from backend.models import (
     Policy,
     Run,
     RunInput,
+    SectionHit,
+    SectionRef,
+    SectionText,
     SignOffInput,
     Status,
     Step,
@@ -37,6 +41,7 @@ FROM claims JOIN customers USING (customer_id)
 """
 
 MAX_ATTEMPTS = 2
+INSTRUCTIONS_DIR = BACKEND_DIR / "instructions"
 
 
 @asynccontextmanager
@@ -111,6 +116,12 @@ def load_run(db: sqlite3.Connection, run_id: int) -> Run:
     if row is None:
         raise HTTPException(404, f"Unknown run {run_id}")
     return run_of(row)
+
+
+def known_sections(document: str) -> list[documents.Section]:
+    if document not in documents.DOCUMENTS:
+        raise HTTPException(404, f"Unknown document {document}")
+    return documents.sections(document)
 
 
 def conflict(message: str) -> NoReturn:
@@ -193,13 +204,44 @@ def get_policy_wording() -> str:
 
 
 @app.get(
-    "/api/instructions",
-    operation_id="get_instructions",
+    "/api/instructions/queue",
+    operation_id="get_queue_instructions",
     response_class=PlainTextResponse,
 )
-def get_instructions() -> str:
-    """Get the agent's instructions as text."""
-    return (BACKEND_DIR / "instructions.md").read_text(encoding="utf-8")
+def get_queue_instructions() -> str:
+    """Get the instructions for the agent that runs the queue, as text."""
+    return (INSTRUCTIONS_DIR / "queue.md").read_text(encoding="utf-8")
+
+
+@app.get(
+    "/api/instructions/claim",
+    operation_id="get_claim_instructions",
+    response_class=PlainTextResponse,
+)
+def get_claim_instructions() -> str:
+    """Get the instructions for the agent that works a claim, as text."""
+    return (INSTRUCTIONS_DIR / "claim.md").read_text(encoding="utf-8")
+
+
+@app.get("/api/documents/search", operation_id="search_documents")
+def search_documents(query: str) -> list[SectionHit]:
+    """Find the sections of the wording and the manual that match a query."""
+    return documents.search(query)
+
+
+@app.get("/api/documents/{document}/sections", operation_id="list_sections")
+def list_sections(document: str) -> list[SectionRef]:
+    """List the sections of the policy wording or the claims manual."""
+    return [section.ref() for section in known_sections(document)]
+
+
+@app.get("/api/documents/{document}/sections/{section}", operation_id="read_section")
+def read_section(document: str, section: str) -> SectionText:
+    """Read one section of the policy wording or the claims manual in full."""
+    for found in known_sections(document):
+        if found.number == section:
+            return SectionText(**found.ref().model_dump(), text=found.text)
+    raise HTTPException(404, f"Unknown section {section} of {document}")
 
 
 @app.get("/api/handlers", operation_id="list_handlers")

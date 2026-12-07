@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from fastapi.testclient import TestClient
 
 from backend.db import DATA_DIR
@@ -51,10 +53,22 @@ def test_get_policy_wording(client: TestClient):
     assert response.text == (DATA_DIR / "policy_wording.md").read_text(encoding="utf-8")
 
 
-def test_get_instructions(client: TestClient):
-    response = client.get("/api/instructions")
-    assert response.headers["content-type"].startswith("text/plain")
-    assert response.text.startswith("# UnderCover Agent instructions")
+def test_the_two_sets_of_instructions_are_served_as_text(client: TestClient):
+    folder = Path(__file__).parents[1] / "instructions"
+    for name in ("queue", "claim"):
+        response = client.get(f"/api/instructions/{name}")
+        assert response.headers["content-type"].startswith("text/plain")
+        assert response.text == (folder / f"{name}.md").read_text(encoding="utf-8")
+    assert client.get("/api/instructions/queue").text.startswith(
+        "# UnderCover Agent: running the queue"
+    )
+    assert client.get("/api/instructions/claim").text.startswith(
+        "# UnderCover Agent: working a claim"
+    )
+
+
+def test_the_old_instructions_route_is_gone(client: TestClient):
+    assert client.get("/api/instructions").status_code == 404
 
 
 def test_list_handlers(client: TestClient):

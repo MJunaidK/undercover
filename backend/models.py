@@ -99,6 +99,21 @@ class Run(BaseModel):
     summary: str | None
 
 
+class SectionRef(BaseModel):
+    document: str
+    document_title: str
+    number: str
+    title: str
+
+
+class SectionText(SectionRef):
+    text: str
+
+
+class SectionHit(SectionRef):
+    excerpt: str
+
+
 class Plan(BaseModel):
     plan: str
     name: str

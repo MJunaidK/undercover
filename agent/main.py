@@ -140,7 +140,7 @@ def record(
 
 def work(claim_id: str, thread_id: str, llm: BaseChatModel) -> None:
     """Run the agent on a claim, recording each tool call as a step."""
-    instructions = request("GET", "/api/instructions").text
+    instructions = request("GET", "/api/instructions/claim").text
     agent = create_agent(llm, tools=TOOLS, system_prompt=instructions)
     calls: dict[str, dict[str, Any]] = {}
     updates = agent.stream(

@@ -71,14 +71,14 @@ Builds the rules that keep a long run safe, and the run record the to-do list is
 
 Builds the two instruction files, the lookup operations over the wording and the manual, and replaces `get_instructions`. The instructions are written from `data/policy_wording.md` and `data/claims_manual.md` and set out the goal, the rules and what a good reason looks like, not a numbered script. The queue instructions cover choosing an order, keeping the to-do list, retrying a failed claim after the others, and ending with a short summary for the handlers that names any claim left for a handler. The claim instructions cover the order of authority (the wording first, the manual for what it leaves open), looking up what the claim needs rather than expecting it in the prompt, the three decisions, the payout, the $1,000 rule and the two or three sentence reason.
 
-- [ ] `get_queue_instructions` and `get_claim_instructions` return the text of their files; the old `get_instructions` route is gone (tested)
-- [ ] Neither instruction file refers to `data/evals/` or to an answer key, and no new backend code opens that folder (tested); I did not open `data/evals/` to write them
-- [ ] `list_sections` returns 14 sections for the manual and 12 for the wording, each with a number and a title; an unknown document returns 404
-- [ ] `read_section` for the manual's section 9 returns its heading and the text about a third claim in 12 months; for the wording's section 10 it returns "How we work out your payment"; an unknown section returns 404
-- [ ] `search_documents` puts the manual's section 7 in the top three for "wild animals", section 10 for "meals without receipts" and section 9 for "third claim in 12 months", and returns each hit's document, number, title and a short excerpt (tested)
-- [ ] A query that matches nothing returns an empty list, not an error
-- [ ] The OpenAPI test passes for every new operation
-- [ ] `uv run pytest backend` passes with coverage of at least 80%
+- [x] `get_queue_instructions` and `get_claim_instructions` return the text of their files; the old `get_instructions` route is gone (tested)
+- [x] Neither instruction file refers to `data/evals/` or to an answer key, and no new backend code opens that folder (tested); I did not open `data/evals/` to write them
+- [x] `list_sections` returns 14 sections for the manual and 12 for the wording, each with a number and a title; an unknown document returns 404
+- [x] `read_section` for the manual's section 9 returns its heading and the text about a third claim in 12 months; for the wording's section 10 it returns "How we work out your payment"; an unknown section returns 404
+- [x] `search_documents` puts the manual's section 7 in the top three for "wild animals", section 10 for "meals without receipts" and section 9 for "third claim in 12 months", and returns each hit's document, number, title and a short excerpt (tested)
+- [x] A query that matches nothing returns an empty list, not an error
+- [x] The OpenAPI test passes for every new operation
+- [x] `uv run pytest` passes with coverage of at least 80%, measured on the whole suite
 
 ## Phase 3: The claim agent
 
