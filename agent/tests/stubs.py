@@ -30,6 +30,18 @@ class BrokenModel(StubModel):
         raise RuntimeError("model unavailable")
 
 
+class Flaky(StubModel):
+    """Raises on its first calls, then replies as scripted."""
+
+    failures: int = 1
+
+    def _generate(self, messages, *args, **kwargs):
+        if self.failures > 0:
+            self.failures -= 1
+            raise RuntimeError("provider timeout")
+        return super()._generate(messages, *args, **kwargs)
+
+
 class Decliner(StubModel):
     """Declines the claim it is asked to work, or raises on the one in broken_on."""
 

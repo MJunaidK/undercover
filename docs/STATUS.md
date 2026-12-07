@@ -27,9 +27,11 @@ A claim moves `waiting`, `in_progress`, then `decided`. A claim never gets a sec
 
 ### Agent
 
-`agent/` is LangChain `create_agent` on OpenRouter, with `openai/gpt-6-luna` at low reasoning effort or the model in `MODEL_NAME`. `run(claim_id, thread_id)` loads the instructions from `get_claim_instructions`, starts the claim, lets the model work it with six tools (`get_claim`, `get_policy`, `get_customer`, `get_policy_wording`, `decide_claim`, `pay_claim`) and records each tool call and result as a step. The model cannot start a claim, sign off, or record steps and failures.
+`agent/` is LangChain `create_agent` on OpenRouter, with `deepseek/deepseek-v4.1-flash` at low reasoning effort or the model in `MODEL_NAME`. It is in four modules: `api.py` (the backend client), `model.py` (the model and its retries), `claim.py` (the claim agent) and `__main__.py` (the command line).
 
-A run is limited to 40 graph steps. If a run raises, hits the limit, ends with no decision, or approves a payout within the limit without paying it, the claim goes back to `waiting` with the reason. An over-limit approval that is left unpaid is correct, not a failure. Tool errors, such as a refused payment, go back to the model as text.
+`claim.run(claim_id, thread_id)` works one claim from a clean start. It loads the instructions from `get_claim_instructions`, starts the claim, lets the model work it with eight tools and records each tool call and result as a step. The tools are `get_claim`, `get_policy`, `get_customer`, `list_sections`, `search_documents`, `read_section`, `decide_claim` and `pay_claim`. The agent looks up the sections of the wording and the manual it needs and is handed neither document. The model cannot start a claim, sign off, or record steps and failures.
+
+A model call that fails is retried twice, and a backend call that raises is retried twice, then goes back to the model as text. A model call that still fails raises, so the claim shows the real error. A run is limited to 60 graph steps. If a run raises, hits the limit, ends with no decision, or approves a payout within the limit without paying it, the claim goes back to `waiting` with the reason, and the second time it is `left_for_handler`. An over-limit approval that is left unpaid is correct, not a failure. Tool errors, such as a refused payment, go back to the model as text.
 
 ### Dashboard
 
@@ -52,7 +54,7 @@ A run is limited to 40 graph steps. If a run raises, hits the limit, ends with n
 
 - Python tests never call a model: the agent tests use stub models, and every test gets its own temporary database.
 - `e2e/` runs its own backend (port 8001, a fresh temporary database) and dashboard (port 5174), apart from `npm run dev`. A stub agent drives claims through the API: the queue, a claim's steps and decision, steps appearing live, an over-limit claim blocked until sign-off, a failed run, and the read-only instructions page.
-- Rules the tests hold: no code in `backend/` or `agent/` reads the handlers' answer key in `data/`; the agent has exactly six tools; the agent code holds no instructions and reads no files in `data/`.
+- Rules the tests hold: no code in `backend/` or `agent/` reads the handlers' answer key in `data/`; the claim agent has exactly eight tools; the agent code holds no instructions and reads no files in `data/`.
 
 ## Not done yet
 

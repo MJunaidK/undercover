@@ -1,14 +1,14 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import main
+from agent import claim
 from agent.__main__ import main as cli
 from agent.tests.stubs import Decliner
 
 
 def use_decliner(monkeypatch: pytest.MonkeyPatch, broken_on: str = "") -> None:
     monkeypatch.setattr(
-        main, "model", lambda: Decliner(messages=iter(()), broken_on=broken_on)
+        claim, "model", lambda: Decliner(messages=iter(()), broken_on=broken_on)
     )
 
 
@@ -50,7 +50,10 @@ def test_a_failed_claim_is_printed_and_the_next_claim_is_worked(
     use_decliner(monkeypatch, broken_on="CLM-1002")
     assert cli([]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert lines[1] == "CLM-1002: failed, RuntimeError: model unavailable"
+    assert lines[1] == (
+        "CLM-1002: failed (attempt 1), back in the queue: "
+        "RuntimeError: model unavailable"
+    )
     assert lines[2] == "CLM-1003: decline, decided"
     claim = api.get("/api/claims/CLM-1002").json()
     assert claim["status"] == "waiting"

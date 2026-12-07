@@ -1,46 +1,21 @@
-"""The UnderCover Agent."""
+"""The claim agent: works one claim from a clean start."""
 
 import json
-import os
-from functools import cache
 from typing import Any, Literal
+from urllib.parse import urlencode
 
-import httpx
-from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, AnyMessage, ToolMessage
 from langchain_core.tools import tool
-from langchain_openai import ChatOpenAI
 from langgraph.errors import GraphRecursionError
-from pydantic import SecretStr
 
-load_dotenv(override=True)
+from agent.api import reply, request
+from agent.model import model, retries
 
-BACKEND_URL = "http://localhost:8000"
-OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-DEFAULT_MODEL = "openai/gpt-6-luna"
-STEP_LIMIT = 40
+STEP_LIMIT = 60
 
-
-@cache
-def backend() -> httpx.Client:
-    """Return the client for the UnderCover backend."""
-    return httpx.Client(base_url=BACKEND_URL, timeout=30)
-
-
-def request(
-    method: str, path: str, body: dict[str, Any] | None = None
-) -> httpx.Response:
-    """Call the backend and return the response, whatever its status."""
-    return backend().request(method, path, json=body)
-
-
-def reply(response: httpx.Response) -> str:
-    """Return a response as text for the model, with errors spelled out."""
-    if response.is_error:
-        return f"Error {response.status_code}: {response.text}"
-    return response.text
+Document = Literal["policy_wording", "claims_manual"]
 
 
 @tool
@@ -67,9 +42,39 @@ def get_customer(customer_id: str) -> str:
 
 
 @tool
-def get_policy_wording() -> str:
-    """Get the policy wording, the contract that every decision follows."""
-    return reply(request("GET", "/api/policy-wording"))
+def list_sections(document: Document) -> str:
+    """List the numbered sections of the policy wording or the claims manual."""
+    response = request("GET", f"/api/documents/{document}/sections")
+    if response.is_error:
+        return reply(response)
+    return "\n".join(
+        f"[{s['document']} {s['number']}] {s['title']}" for s in response.json()
+    )
+
+
+@tool
+def search_documents(query: str) -> str:
+    """Search both documents by keyword and list the sections that match best."""
+    response = request("GET", f"/api/documents/search?{urlencode({'query': query})}")
+    if response.is_error:
+        return reply(response)
+    hits = response.json()
+    if not hits:
+        return "No section matches. Try other words, or list a document's sections."
+    return "\n".join(
+        f"[{h['document']} {h['number']}] {h['title']}: {h['excerpt']}" for h in hits
+    )
+
+
+@tool
+def read_section(document: Document, section: str) -> str:
+    """Read one section of the policy wording or the claims manual in full."""
+    response = request("GET", f"/api/documents/{document}/sections/{section}")
+    if response.is_error:
+        return reply(response)
+    found = response.json()
+    heading = f"{found['document_title']}, section {found['number']}: {found['title']}"
+    return f"{heading}\n\n{found['text']}"
 
 
 @tool
@@ -104,21 +109,12 @@ TOOLS = [
     get_claim,
     get_policy,
     get_customer,
-    get_policy_wording,
+    list_sections,
+    search_documents,
+    read_section,
     decide_claim,
     pay_claim,
 ]
-
-
-def model() -> ChatOpenAI:
-    """Return the model named in MODEL_NAME, or GPT-6 Luna by default."""
-    name = os.getenv("MODEL_NAME")
-    return ChatOpenAI(
-        model=name or DEFAULT_MODEL,
-        base_url=OPENROUTER_BASE_URL,
-        api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
-        reasoning_effort=None if name else "low",
-    )
 
 
 def record(
@@ -141,7 +137,9 @@ def record(
 def work(claim_id: str, thread_id: str, llm: BaseChatModel) -> None:
     """Run the agent on a claim, recording each tool call as a step."""
     instructions = request("GET", "/api/instructions/claim").text
-    agent = create_agent(llm, tools=TOOLS, system_prompt=instructions)
+    agent = create_agent(
+        llm, tools=TOOLS, system_prompt=instructions, middleware=retries()
+    )
     calls: dict[str, dict[str, Any]] = {}
     updates = agent.stream(
         {"messages": [{"role": "user", "content": f"Work claim {claim_id}."}]},
@@ -167,33 +165,54 @@ def unfinished(claim: dict[str, Any]) -> str:
 
 def describe(claim: dict[str, Any]) -> str:
     """Return a one-line result for a claim."""
+    claim_id = claim["claim_id"]
     if claim["failure"]:
-        return f"{claim['claim_id']}: failed, {claim['failure']}"
+        fate = (
+            "left for a handler"
+            if claim["status"] == "left_for_handler"
+            else "back in the queue"
+        )
+        return (
+            f"{claim_id}: failed (attempt {claim['failed_attempts']}), "
+            f"{fate}: {claim['failure']}"
+        )
     decision = claim["decision"]
     outcome = decision["outcome"]
     if outcome == "approve":
         outcome += f" ${decision['payout']:,.2f}"
-    return f"{claim['claim_id']}: {outcome}, {claim['status']}"
+    return f"{claim_id}: {outcome}, {claim['status']}"
 
 
-def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
-    """Work one waiting claim and return a one-line result.
-
-    A run that does not finish its claim leaves it waiting, with the reason.
-    """
-    llm = llm or model()
-    request("POST", f"/api/claims/{claim_id}/start").raise_for_status()
-    error = None
-    try:
-        work(claim_id, thread_id, llm)
-    except GraphRecursionError:
-        error = f"The agent reached its limit of {STEP_LIMIT} steps without finishing"
-    except Exception as exc:
-        error = f"{type(exc).__name__}: {exc}"
+def settle(claim_id: str, error: str | None) -> dict[str, Any]:
+    """Return the claim, first failing it if the run left it in progress."""
     claim = request("GET", f"/api/claims/{claim_id}").json()
     if claim["status"] == "in_progress":
         message = error or unfinished(claim)
         claim = request(
             "POST", f"/api/claims/{claim_id}/failure", {"message": message}
         ).json()
+    return claim
+
+
+def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
+    """Work one waiting claim and return a one-line result.
+
+    A run that does not finish its claim returns it to the queue with the reason, or
+    leaves it for a handler the second time. A claim that cannot be started is not
+    touched.
+    """
+    llm = llm or model()
+    started = request("POST", f"/api/claims/{claim_id}/start")
+    if started.is_error:
+        return f"{claim_id}: not started, {reply(started)}"
+    error: str | None = "The run was interrupted"
+    try:
+        work(claim_id, thread_id, llm)
+        error = None
+    except GraphRecursionError:
+        error = f"The agent reached its limit of {STEP_LIMIT} steps without finishing"
+    except Exception as exc:
+        error = f"{type(exc).__name__}: {exc}"
+    finally:
+        claim = settle(claim_id, error)
     return describe(claim)

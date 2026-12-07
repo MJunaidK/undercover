@@ -84,20 +84,20 @@ Builds the two instruction files, the lookup operations over the wording and the
 
 Rebuilds the pilot's agent as a claim agent that can be started fresh for one claim, in modules for the backend client, the model, the claim agent and the CLI, so the queue agent can use it in Phase 4. It uses the new lookup tools and the claim instructions, the retry middleware, and `deepseek/deepseek-v4.1-flash` at low reasoning effort as the default model, with `MODEL_NAME` still overriding it. `run(claim_id, thread_id)` keeps recording every tool call as a step on the claim and still returns a one-line result. It never raises for a claim it could not start. The pilot's tests move with it.
 
-- [ ] `uv run pytest agent` passes; tests use a stub model and never call a real one
-- [ ] The claim agent's tools are exactly `get_claim`, `get_policy`, `get_customer`, `list_sections`, `search_documents`, `read_section`, `decide_claim` and `pay_claim`; none of `sign_off_claim`, `start_claim`, `add_step`, `fail_claim` or `get_policy_wording` is among them (tested)
-- [ ] With a stub that lists the manual's sections, reads sections 9 and 10, decides and pays $420.00, the claim ends `decided`, and its steps include both `read_section` calls with the document and section as the input and the section's heading as the start of the output
-- [ ] Every pilot behavior still passes with a stub: an over-limit payment blocked and the run finishing, an over-limit approval left unpaid not being a failure, no decision, an approval within the limit that is never paid, and a model error each leave the claim as before
-- [ ] A claim that ends unfinished the first time is `waiting` and its result line says it is back in the queue; the second time it is `left_for_handler` and the line says so (tested)
-- [ ] A stub that calls `decide_claim` twice gets the 409 text the second time, and the claim holds the first decision (tested)
-- [ ] A claim that is not waiting is not started, no failure is recorded against it, and `run` returns a line saying why (tested)
-- [ ] A step limit is set on every run; a stub that never stops ends at it with the failure message naming the limit (tested)
-- [ ] A model that fails once and then answers makes the run succeed with no failure recorded; a model that always fails leaves the claim with the real error text as its failure after the retries (tested, retry delays set to 0)
-- [ ] A backend call that times out once is retried and the claim's step is recorded once (tested)
-- [ ] The claim agent loads its instructions from `GET /api/instructions/claim`; no file under `agent/` contains instruction text or reads `data/` (tested)
-- [ ] `model()` returns `deepseek/deepseek-v4.1-flash` with low reasoning effort by default and the `MODEL_NAME` model when it is set (tested)
-- [ ] `uv run -m agent CLM-1001` still works one claim (tested with the stub)
-- [ ] `uv run pytest` passes with coverage of at least 80%
+- [x] `uv run pytest agent` passes; tests use a stub model and never call a real one
+- [x] The claim agent's tools are exactly `get_claim`, `get_policy`, `get_customer`, `list_sections`, `search_documents`, `read_section`, `decide_claim` and `pay_claim`; none of `sign_off_claim`, `start_claim`, `add_step`, `fail_claim` or `get_policy_wording` is among them (tested)
+- [x] With a stub that lists the manual's sections, reads sections 9 and 10, decides and pays $420.00, the claim ends `decided`, and its steps include both `read_section` calls with the document and section as the input and the section's heading as the start of the output
+- [x] Every pilot behavior still passes with a stub: an over-limit payment blocked and the run finishing, an over-limit approval left unpaid not being a failure, no decision, an approval within the limit that is never paid, and a model error each leave the claim as before
+- [x] A claim that ends unfinished the first time is `waiting` and its result line says it is back in the queue; the second time it is `left_for_handler` and the line says so (tested)
+- [x] A stub that calls `decide_claim` twice gets the 409 text the second time, and the claim holds the first decision (tested)
+- [x] A claim that is not waiting is not started, no failure is recorded against it, and `run` returns a line saying why (tested)
+- [x] A step limit is set on every run; a stub that never stops ends at it with the failure message naming the limit (tested)
+- [x] A model that fails once and then answers makes the run succeed with no failure recorded; a model that always fails leaves the claim with the real error text as its failure after the retries (tested, retry delays set to 0)
+- [x] A backend call that times out once is retried and the claim's step is recorded once (tested)
+- [x] The claim agent loads its instructions from `GET /api/instructions/claim`; no file under `agent/` contains instruction text or reads `data/` (tested)
+- [x] `model()` returns `deepseek/deepseek-v4.1-flash` with low reasoning effort by default and the `MODEL_NAME` model when it is set (tested)
+- [x] `uv run -m agent CLM-1001` still works one claim (tested with the stub)
+- [x] `uv run pytest` passes with coverage of at least 80%
 
 ## Phase 4: The queue agent and the command line
 

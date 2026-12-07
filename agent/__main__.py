@@ -7,7 +7,8 @@ uv run -m agent CLM-1001    works one claim
 import sys
 import uuid
 
-from agent.main import request, run
+from agent.api import request
+from agent.claim import run
 
 
 def main(argv: list[str]) -> int:
