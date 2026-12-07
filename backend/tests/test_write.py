@@ -324,3 +324,51 @@ def test_amounts_are_rounded_to_cents(client: TestClient):
     decide(client, "approve", 420.004)
     assert claim(client)["decision"]["payout"] == 420.0
     assert pay(client, 419.996).status_code == 200
+
+
+def test_the_first_failure_returns_the_claim_to_waiting_and_counts_it(
+    client: TestClient,
+):
+    start(client)
+    fail(client, "The model timed out")
+    failed = claim(client)
+    assert failed["status"] == "waiting"
+    assert failed["failed_attempts"] == 1
+    start(client)
+    restarted = claim(client)
+    assert restarted["failure"] is None
+    assert restarted["failed_attempts"] == 1
+
+
+def test_the_second_failure_leaves_the_claim_for_a_handler(client: TestClient):
+    start(client)
+    client.post(
+        f"/api/claims/{CLAIM}/steps",
+        json={"tool": "get_claim", "input": "{}", "output": "{}"},
+    )
+    fail(client, "First failure")
+    start(client)
+    assert fail(client, "Second failure").status_code == 200
+    left = claim(client)
+    assert left["status"] == "left_for_handler"
+    assert left["failed_attempts"] == 2
+    assert left["failure"] == "Second failure"
+    assert len(left["steps"]) == 1
+    assert start(client).status_code == 409
+    listed = {c["claim_id"]: c for c in client.get("/api/claims").json()}[CLAIM]
+    assert listed["status"] == "left_for_handler"
+    assert listed["failed_attempts"] == 2
+
+
+@pytest.mark.parametrize(
+    ("outcome", "payout"), [("approve", 420.0), ("decline", 0), ("refer", 0)]
+)
+def test_a_claim_is_never_decided_twice(
+    client: TestClient, outcome: str, payout: float
+):
+    start(client)
+    assert decide(client, outcome, payout).status_code == 200
+    first = claim(client)["decision"]
+    assert decide(client, "decline", 0).status_code == 409
+    assert decide(client, "approve", 100.0).status_code == 409
+    assert claim(client)["decision"] == first

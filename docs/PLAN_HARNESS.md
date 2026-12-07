@@ -54,18 +54,18 @@ Every operation has an `operation_id`, a one-line docstring and no optional inpu
 
 Builds the rules that keep a long run safe, and the run record the to-do list is stored on. Moves the schema to five statuses and adds `failed_attempts` to claims. Adds `uv run -m backend.seed`.
 
-- [ ] `uv run pytest backend` passes with coverage of at least 80%
-- [ ] `fail_claim` the first time sets `waiting`, `failed_attempts` 1 and the message; `start_claim` clears the message and keeps the count (tested)
-- [ ] `fail_claim` the second time sets `left_for_handler`, `failed_attempts` 2, and keeps the message and the steps; `start_claim` on it returns 409; `list_claims` and `get_claim` return the status and the count (tested)
-- [ ] `decide_claim` on a claim that already has a decision returns 409 and the first decision is unchanged, for an unpaid approval, a decline and a refer (tested)
-- [ ] `pay_claim` twice still returns 409 on the second call and the amount paid does not change (existing test kept)
-- [ ] `start_run` with a cap of 5 returns a run with an empty to-do list and no finish time; a cap of 0, a missing cap or a text cap returns 422
-- [ ] `get_current_run` returns null before any run, and the latest run once there are two (tested)
-- [ ] `update_todos` stores the list in order and replaces the earlier one; a status outside the four returns 422; an unknown run returns 404
-- [ ] `finish_run` stores the summary and the time; a second `finish_run` returns 409
-- [ ] After a claim is worked, a run is started and `uv run -m backend.seed` runs on a temporary database, the database holds 25 waiting claims, no steps and no runs (tested)
-- [ ] The OpenAPI test shows every operation has an `operation_id`, a docstring and no optional inputs
-- [ ] The test that no backend code opens `data/evals/` still passes
+- [x] `uv run pytest` passes with coverage of at least 80%; coverage counts `agent/` as well, so it is measured on the whole suite and not on `backend` alone
+- [x] `fail_claim` the first time sets `waiting`, `failed_attempts` 1 and the message; `start_claim` clears the message and keeps the count (tested)
+- [x] `fail_claim` the second time sets `left_for_handler`, `failed_attempts` 2, and keeps the message and the steps; `start_claim` on it returns 409; `list_claims` and `get_claim` return the status and the count (tested)
+- [x] `decide_claim` on a claim that already has a decision returns 409 and the first decision is unchanged, for an unpaid approval, a decline and a refer (tested)
+- [x] `pay_claim` twice still returns 409 on the second call and the amount paid does not change (existing test kept)
+- [x] `start_run` with a cap of 5 returns a run with an empty to-do list and no finish time; a cap of 0, a missing cap or a text cap returns 422
+- [x] `get_current_run` returns null before any run, and the latest run once there are two (tested)
+- [x] `update_todos` stores the list in order and replaces the earlier one; a status outside the four returns 422; an unknown run returns 404
+- [x] `finish_run` stores the summary and the time; a second `finish_run` returns 409
+- [x] After a claim is worked, a run is started and `uv run -m backend.seed` runs on a temporary database, the database holds 25 waiting claims, no steps and no runs (tested)
+- [x] The OpenAPI test shows every operation has an `operation_id`, a docstring and no optional inputs
+- [x] The test that no backend code opens `data/evals/` still passes
 
 ## Phase 2: Backend: instructions and documents
 

@@ -45,8 +45,11 @@ CREATE TABLE IF NOT EXISTS claims (
     items TEXT NOT NULL,
     documents TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'waiting'
-        CHECK (status IN ('waiting', 'in_progress', 'awaiting_signoff', 'decided')),
+        CHECK (status IN (
+            'waiting', 'in_progress', 'awaiting_signoff', 'decided', 'left_for_handler'
+        )),
     failure TEXT,
+    failed_attempts INTEGER NOT NULL DEFAULT 0,
     outcome TEXT,
     payout REAL,
     reason TEXT,
@@ -65,6 +68,14 @@ CREATE TABLE IF NOT EXISTS steps (
     tool TEXT NOT NULL,
     input TEXT NOT NULL,
     output TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS runs (
+    run_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cap INTEGER NOT NULL,
+    started_at TEXT NOT NULL,
+    finished_at TEXT,
+    todos TEXT NOT NULL DEFAULT '[]',
+    summary TEXT
 );
 """
 
@@ -122,6 +133,18 @@ def init_db() -> None:
         conn.executescript(SCHEMA)
     with write() as db:
         seed(db)
+
+
+def reset_db() -> None:
+    """Empty the database and seed it again from data/."""
+    with closing(connect()) as conn:
+        tables = conn.execute(
+            "SELECT name FROM sqlite_master "
+            "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+        ).fetchall()
+        for table in tables:
+            conn.execute(f'DROP TABLE "{table["name"]}"')
+    init_db()
 
 
 def seed(db: sqlite3.Connection) -> None:

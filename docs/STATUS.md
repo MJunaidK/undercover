@@ -19,8 +19,9 @@ Every operation has an `operation_id`, a one-line docstring and no optional inpu
 | `start_claim`, `add_step`, `fail_claim` | The runner's operations: start a claim, record a step, record a failed run |
 | `decide_claim`, `pay_claim` | Record approve, decline or refer; pay the approved payout |
 | `sign_off_claim` | A handler signs off an over-limit payout, which pays it |
+| `start_run`, `get_current_run`, `update_todos`, `finish_run` | A run of the agent: its cap, its to-do list and its summary. `get_current_run` returns the latest run, or null |
 
-A claim moves `waiting`, `in_progress`, then `decided`. An approval over the $1,000 limit (`payout_approval_limit` in `data/company.json`) moves to `awaiting_signoff`, and `pay_claim` is refused for it whatever the amount, until `sign_off_claim` by one of the handlers pays it. A payment must equal the approved payout and a claim is paid once. A failed run goes back to `waiting` with its failure message and its steps kept, and an unpaid approval is dropped; `start_claim` clears the message.
+A claim moves `waiting`, `in_progress`, then `decided`. A claim never gets a second decision. An approval over the $1,000 limit (`payout_approval_limit` in `data/company.json`) moves to `awaiting_signoff`, and `pay_claim` is refused for it whatever the amount, until `sign_off_claim` by one of the handlers pays it. A payment must equal the approved payout and a claim is paid once. A failed run goes back to `waiting` with its failure message and its steps kept, and an unpaid approval is dropped; `start_claim` clears the message. `failed_attempts` counts failed runs, and the second one sets `left_for_handler`, a claim the agent does not pick up again.
 
 ### Agent
 
@@ -40,6 +41,7 @@ A run is limited to 40 graph steps. If a run raises, hits the limit, ends with n
 
 - `uv sync` and `npm install` once.
 - `npm run dev` starts the backend on http://localhost:8000 and the dashboard on http://localhost:5173.
+- `uv run -m backend.seed` empties the database and seeds it again, with every claim waiting. Run it once after pulling this build, because the table definitions changed.
 - With the backend running, `uv run -m agent` works every waiting claim in claim id order and prints one line per claim. `uv run -m agent CLM-1001` works one claim, which must be waiting. Both need `OPENROUTER_API_KEY` in `.env`.
 
 ## Checks

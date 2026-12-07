@@ -21,16 +21,22 @@ from backend.models import (
     PaymentInput,
     Plan,
     Policy,
+    Run,
+    RunInput,
     SignOffInput,
     Status,
     Step,
     StepInput,
+    SummaryInput,
+    TodosInput,
 )
 
 CLAIM_SQL = """
 SELECT claims.*, customers.name AS customer_name
 FROM claims JOIN customers USING (customer_id)
 """
+
+MAX_ATTEMPTS = 2
 
 
 @asynccontextmanager
@@ -94,6 +100,17 @@ def load_claim(db: sqlite3.Connection, claim_id: str) -> Claim:
     if row is None:
         raise HTTPException(404, f"Unknown claim {claim_id}")
     return claim_of(db, row)
+
+
+def run_of(row: sqlite3.Row) -> Run:
+    return Run.model_validate({**dict(row), "todos": json.loads(row["todos"])})
+
+
+def load_run(db: sqlite3.Connection, run_id: int) -> Run:
+    row = db.execute("SELECT * FROM runs WHERE run_id = ?", (run_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, f"Unknown run {run_id}")
+    return run_of(row)
 
 
 def conflict(message: str) -> NoReturn:
@@ -228,6 +245,8 @@ def decide_claim(claim_id: str, decision: DecisionInput) -> Claim:
         claim = load_claim(db, claim_id)
         if claim.status != "in_progress":
             conflict(f"Claim {claim_id} is {claim.status}, not in progress")
+        if claim.decision:
+            conflict(f"Claim {claim_id} already has a decision")
         db.execute(
             "UPDATE claims SET status = ?, outcome = ?, payout = ?, reason = ?, "
             "policy_section = ?, decided_at = ? WHERE claim_id = ?",
@@ -290,15 +309,61 @@ def sign_off_claim(claim_id: str, sign_off: SignOffInput) -> Claim:
 
 @app.post("/api/claims/{claim_id}/failure", operation_id="fail_claim")
 def fail_claim(claim_id: str, failure: FailureInput) -> Claim:
-    """Record why a run failed and return the claim to waiting."""
+    """Record why a run failed; the second failure leaves the claim for a handler."""
     with write() as db:
         claim = load_claim(db, claim_id)
         if claim.status != "in_progress":
             conflict(f"Claim {claim_id} is {claim.status}, not in progress")
+        attempts = claim.failed_attempts + 1
+        status = "left_for_handler" if attempts >= MAX_ATTEMPTS else "waiting"
         db.execute(
-            "UPDATE claims SET status = 'waiting', failure = ?, outcome = NULL, "
-            "payout = NULL, reason = NULL, policy_section = NULL, decided_at = NULL "
-            "WHERE claim_id = ?",
-            (failure.message, claim_id),
+            "UPDATE claims SET status = ?, failed_attempts = ?, failure = ?, "
+            "outcome = NULL, payout = NULL, reason = NULL, policy_section = NULL, "
+            "decided_at = NULL WHERE claim_id = ?",
+            (status, attempts, failure.message, claim_id),
         )
         return load_claim(db, claim_id)
+
+
+@app.post("/api/runs", operation_id="start_run")
+def start_run(run: RunInput) -> Run:
+    """Start a run of the agent that may work up to a cap of claims."""
+    with write() as db:
+        row = db.execute(
+            "INSERT INTO runs (cap, started_at) VALUES (?, ?) RETURNING *",
+            (run.cap, now()),
+        ).fetchone()
+    return run_of(row)
+
+
+@app.get("/api/runs/current", operation_id="get_current_run")
+def get_current_run() -> Run | None:
+    """Get the latest run, or null when there has been none."""
+    with read() as db:
+        row = db.execute("SELECT * FROM runs ORDER BY run_id DESC LIMIT 1").fetchone()
+    return run_of(row) if row else None
+
+
+@app.put("/api/runs/{run_id}/todos", operation_id="update_todos")
+def update_todos(run_id: int, body: TodosInput) -> Run:
+    """Replace a run's to-do list."""
+    with write() as db:
+        load_run(db, run_id)
+        db.execute(
+            "UPDATE runs SET todos = ? WHERE run_id = ?",
+            (json.dumps([todo.model_dump() for todo in body.todos]), run_id),
+        )
+        return load_run(db, run_id)
+
+
+@app.post("/api/runs/{run_id}/finish", operation_id="finish_run")
+def finish_run(run_id: int, body: SummaryInput) -> Run:
+    """Close a run with its summary for the handlers."""
+    with write() as db:
+        if load_run(db, run_id).finished_at:
+            conflict(f"Run {run_id} is already finished")
+        db.execute(
+            "UPDATE runs SET finished_at = ?, summary = ? WHERE run_id = ?",
+            (now(), body.summary, run_id),
+        )
+        return load_run(db, run_id)

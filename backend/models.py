@@ -4,7 +4,10 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 
-Status = Literal["waiting", "in_progress", "awaiting_signoff", "decided"]
+Status = Literal[
+    "waiting", "in_progress", "awaiting_signoff", "decided", "left_for_handler"
+]
+TodoStatus = Literal["todo", "in_progress", "done", "left_for_handler"]
 Outcome = Literal["approve", "decline", "refer"]
 
 
@@ -65,6 +68,7 @@ class ClaimSummary(BaseModel):
     amount_claimed: float
     status: Status
     failure: str | None
+    failed_attempts: int
 
 
 class Claim(ClaimSummary):
@@ -79,6 +83,20 @@ class Claim(ClaimSummary):
     payment: Payment | None
     sign_off: SignOff | None
     steps: list[Step]
+
+
+class Todo(BaseModel):
+    task: Text
+    status: TodoStatus
+
+
+class Run(BaseModel):
+    run_id: int
+    cap: int
+    started_at: str
+    finished_at: str | None
+    todos: list[Todo]
+    summary: str | None
 
 
 class Plan(BaseModel):
@@ -169,3 +187,15 @@ class SignOffInput(BaseModel):
 
 class FailureInput(BaseModel):
     message: Text
+
+
+class RunInput(BaseModel):
+    cap: Annotated[int, Field(ge=1)]
+
+
+class TodosInput(BaseModel):
+    todos: list[Todo]
+
+
+class SummaryInput(BaseModel):
+    summary: Text
