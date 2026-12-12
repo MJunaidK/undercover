@@ -6,7 +6,7 @@ SIDENOTE: For consistency with the course, please read `labs/week2day3.ipynb` an
 
 ## Where we're heading
 
-UnderCover moves to the cloud next month. Before then we want the agent's recent improvements in the product, our records in a hosted database, and an agent that can wait for people and carry on after a restart.
+UnderCover moves to the cloud next month. Before then we want the agent's recent improvements in the product, our records in a hosted database, and an agent that can wait for peopl e and carry on after a restart.
 
 An experiment by our team showed how to make the agent better: a payout tool, in `labs/week2day1.ipynb`. It isn't in the product yet.
 
