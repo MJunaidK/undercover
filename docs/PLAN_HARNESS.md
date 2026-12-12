@@ -135,12 +135,12 @@ Notes from the build. The Playwright MCP server was not connected in this sessio
 
 ## Phase 6: End to end, docs and a live run
 
-- [ ] Playwright tests, with a stub agent driving the API on a temporary database, cover: the to-do list appearing and its items changing on the queue page; a closed run's summary; a claim left for a handler after two failures, with its message; a failed claim going back to waiting and then being decided; the sections read on a claim page; both sets of instructions on a read-only page
-- [ ] The earlier e2e tests are updated for the new instructions and statuses and still pass
-- [ ] `docs/SPEC.md` no longer lists the manual under "Not for now". It says decisions follow the wording and then the manual, that a run works the queue and keeps a to-do list the team can see, that a claim that fails twice is left for a handler, and that the team can read both sets of instructions and what the agent read on a claim
-- [ ] `docs/TECH_STACK.md` names the default model, the two entry points (the queue run and one claim) and the middleware used
-- [ ] `docs/STATUS.md` describes what is built and every command: `npm run dev`, `uv run -m agent`, `uv run -m agent --cap 5`, `uv run -m agent CLM-1001` and `uv run -m backend.seed`, and says to reseed once because the table definitions changed
-- [ ] `README` stays short, no emojis
+- [x] Playwright tests, with a stub agent driving the API on a temporary database, cover: the to-do list appearing and its items changing on the queue page; a closed run's summary; a claim left for a handler after two failures, with its message; a failed claim going back to waiting and then being decided; the sections read on a claim page; both sets of instructions on a read-only page
+- [x] The earlier e2e tests are updated for the new instructions and statuses and still pass
+- [x] `docs/SPEC.md` no longer lists the manual under "Not for now". It says decisions follow the wording and then the manual, that a run works the queue and keeps a to-do list the team can see, that a claim that fails twice is left for a handler, and that the team can read both sets of instructions and what the agent read on a claim
+- [x] `docs/TECH_STACK.md` names the default model, the two entry points (the queue run and one claim) and the middleware used
+- [x] `docs/STATUS.md` describes what is built and every command: `npm run dev`, `uv run -m agent`, `uv run -m agent --cap 5`, `uv run -m agent CLM-1001` and `uv run -m backend.seed`, and says to reseed once because the table definitions changed
+- [x] `README` stays short, no emojis
 - [ ] `npm run check` passes in full: ruff, pyright, pytest at 80%, ESLint, Prettier, tsc, vitest at 80% and Playwright
 - [ ] Live run on the default model: `uv run -m backend.seed`, then `npm run dev`, then `uv run -m agent --cap 5`. Five claims are worked, the other 20 stay `waiting`, and the queue page shows the to-do list filling in and being ticked off, and each claim page shows its steps and the sections it read (checked by hand, once; needs a valid `OPENROUTER_API_KEY`)
 - [ ] Every phase is committed with the pre-commit hook passing, with no `--no-verify`

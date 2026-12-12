@@ -55,10 +55,11 @@ A model call that fails is retried twice, and a backend call that raises is retr
 `npm run check` runs everything: ruff, pyright and pytest (80% coverage) for Python; Prettier, ESLint, tsc and vitest (80% coverage) for TypeScript; and the Playwright tests. `uv run pytest` and `npm run check:ts` run the Python and TypeScript tests alone.
 
 - Python tests never call a model: the agent tests use stub models, and every test gets its own temporary database.
-- `e2e/` runs its own backend (port 8001, a fresh temporary database) and dashboard (port 5174), apart from `npm run dev`. A stub agent drives claims through the API: the queue, a claim's steps and decision, steps appearing live, an over-limit claim blocked until sign-off, a failed run, and the read-only instructions page.
+- `e2e/` runs its own backend (port 8001, a fresh temporary database) and dashboard (port 5174), apart from `npm run dev`. A stub agent and a stub run drive the backend through the API: the queue, a claim's steps and decision, steps appearing live, an over-limit claim blocked until sign-off, a failed run, the to-do list filling in and being ticked off and the closed run's summary, a claim that fails twice and is left for a handler, a failed claim going back to waiting and then being decided, the sections the agent read, and the read-only instructions page with both sets.
 - Rules the tests hold: no code in `backend/` or `agent/` reads the handlers' answer key in `data/`; the claim agent has exactly eight tools and the queue agent exactly four; the agent code holds no instructions and reads no files in `data/`.
 
 ## Not done yet
 
-- The agent has not run against a real model. OpenRouter answers `401 User not found` to the key in `.env`, which is about 11 characters long and looks like a placeholder. Put a valid `OPENROUTER_API_KEY` in `.env`, start the backend and run `uv run -m agent CLM-1001`.
+- The agent has not finished a run on a real model. OpenRouter now accepts the key in `.env`, and a live run with `--cap 5` started and wrote its to-do list, but the machine ran out of memory and the run was stopped during its first claim, so a full run has not been checked. To try it: `uv run -m backend.seed`, `npm run dev`, then `uv run -m agent --cap 5` in a second terminal.
+- A run stopped from outside, such as a killed process, leaves its run open and its claim in progress. Reseeding clears both. A sweep for them is outside this build.
 - Scoring the agent against the handlers' decisions, and the claims manual, are outside the pilot.
